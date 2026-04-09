@@ -1,0 +1,3332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能课件迭代优化系统 - 集成版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #f9fafb;
+            --accent: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --light-bg: #f8fafc;
+            --dark-bg: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+            overflow-y: auto;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-direction: row; /* 改为水平布局 */
+            gap: 20px;
+            min-height: calc(100vh - 200px);
+            overflow-x: auto;
+        }
+
+        .preview-container {
+            flex: 2; /* 预览区域占2份宽度 */
+            min-width: 60%;
+            order: 1; /* 预览区域在左边 */
+        }
+
+        .left-panel-container {
+            flex: 1; /* 左侧功能区域占1份宽度 */
+            max-width: 40%;
+            min-width: 350px;
+            order: 2; /* 左侧功能区域在右边 */
+        }
+
+        .sidebar-left-bottom {
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .bottom-panels {
+            display: flex;
+            gap: 20px;
+            flex-direction: column; /* 底部面板改为垂直布局 */
+            width: 100%;
+            order: 2; /* 确保在右侧 */
+        }
+
+        .sidebar-right {
+            flex: 1;
+            max-width: 100%;
+            min-width: 300px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            overflow: auto;
+            height: auto;
+        }
+
+        @media (max-width: 1400px) {
+            .main-layout {
+                flex-direction: column;
+                height: auto;
+            }
+            .preview-container {
+                min-height: 400px;
+                order: 2; /* 在小屏幕上移到下面 */
+            }
+            .left-panel-container {
+                order: 1; /* 在小屏幕上移到上面 */
+                max-width: 100%;
+            }
+            .sidebar-right {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .bottom-panels {
+                flex-direction: column;
+            }
+        }
+
+        .panel-title {
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover, .upload-area.drag-over {
+            border-color: var(--primary);
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .upload-area i {
+            font-size: 3.5rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+
+        .upload-area:hover i {
+            color: var(--primary);
+        }
+
+        .file-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 12px 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.3s ease;
+            cursor: pointer;
+            position: relative; /* 添加相对定位以支持绝对定位的删除按钮 */
+        }
+
+        .file-item:hover {
+            background: #f1f5f9;
+        }
+
+        .file-item.selected {
+            background: #dbeafe;
+            border-left: 4px solid var(--primary);
+        }
+
+        .file-item i {
+            color: var(--primary);
+        }
+
+        .preview-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            height: 100%;
+            overflow: auto;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .preview-content {
+            min-height: 400px;
+            position: relative;
+        }
+
+        .adjustable-element {
+            position: absolute;
+            cursor: move;
+            transition: transform 0.1s ease;
+            outline: 2px dashed transparent;
+        }
+
+        .adjustable-element.selected {
+            outline: 2px dashed var(--primary);
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+        }
+
+        .control-point {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+            z-index: 1000;
+        }
+
+        .control-point.top-left { top: -5px; left: -5px; cursor: nw-resize; }
+        .control-point.top-center { top: -5px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+        .control-point.top-right { top: -5px; right: -5px; cursor: ne-resize; }
+        .control-point.middle-left { top: 50%; left: -5px; transform: translateY(-50%); cursor: w-resize; }
+        .control-point.middle-right { top: 50%; right: -5px; transform: translateY(-50%); cursor: e-resize; }
+        .control-point.bottom-left { bottom: -5px; left: -5px; cursor: sw-resize; }
+        .control-point.bottom-center { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+        .control-point.bottom-right { bottom: -5px; right: -5px; cursor: se-resize; }
+
+        .adjustment-controls {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 200px;
+        }
+
+        .adjustment-controls.active {
+            display: flex;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-label {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .control-input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .adjustment-toolbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 30px;
+            padding: 10px 20px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+            display: none;
+        }
+
+        .adjustment-toolbar.active {
+            display: flex;
+        }
+
+        .toolbar-btn {
+            padding: 8px 15px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .toolbar-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .performance-monitor {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            z-index: 1001;
+            display: none;
+        }
+
+        .performance-monitor.active {
+            display: block;
+        }
+
+        .text-content {
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .image-content {
+            max-width: 100%;
+            max-height: 600px;
+            margin: 0 auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .pdf-content {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .slide-editor {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            min-height: 300px;
+        }
+
+        .slide-editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .slide-content-edit {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+        }
+
+        .slide-preview-display {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 30px;
+            min-height: 400px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .slide-title-edit {
+            width: 100%;
+            padding: 10px;
+            font-size: 1.5rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        .slide-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            font-size: 1.5rem;
+        }
+
+        .slide-prev {
+            left: 15px;
+        }
+
+        .slide-next {
+            right: 15px;
+        }
+
+        .slide-thumbnails {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            overflow-x: auto;
+            padding: 10px 0;
+            max-width: 100%;
+        }
+
+        .thumbnail-item {
+            width: 60px;
+            height: 40px;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.3s ease;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #4a5568;
+        }
+
+        .thumbnail-item.active, .thumbnail-item:hover {
+            opacity: 1;
+            border-color: var(--primary);
+        }
+
+        .page-navigation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .page-input {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .page-counter {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .scroll-progress {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .scroll-progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        .pdf-page, .docx-page {
+            margin: 20px auto;
+            padding: 30px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            display: none;
+        }
+
+        .pdf-page.active, .docx-page.active {
+            display: block;
+        }
+
+        .virtual-scroll-container {
+            height: 600px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .preload-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-sm {
+            padding: 8px 15px;
+            font-size: 0.8rem;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #dc2626 100%);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent) 0%, #db2777 100%);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .editing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .editing-overlay.active {
+            display: flex;
+        }
+
+        .edit-modal {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .edit-modal textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+
+        .edit-modal textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .version-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 12px 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .history-item.success { border-left: 4px solid var(--success); }
+        .history-item.warning { border-left: 4px solid var(--warning); }
+        .history-item.danger { border-left: 4px solid var(--danger); }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 3000;
+            display: none;
+        }
+
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.success { background: var(--success); }
+        .notification.error { background: var(--danger); }
+        .notification.info { background: var(--primary); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-info {
+            margin-top: 10px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .file-size {
+            color: #64748b;
+            font-size: 0.8em;
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .zoom-btn {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #cbd5e1;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: white;
+        }
+
+        .zoom-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc2626;
+            margin: 15px 0;
+        }
+
+        .optimizer-section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .stats-label {
+            color: #4b5563;
+            font-size: 0.9rem;
+        }
+
+            border-radius: 6px;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .wps-status.info {
+            background-color: #dbeafe;
+            color: #1e40af;
+            display: block;
+        }
+
+        .wps-status.success {
+            background-color: #d1fae5;
+            color: #065f46;
+            display: block;
+        }
+
+        .wps-status.warning {
+            background-color: #fef3c7;
+            color: #92400e;
+            display: block;
+        }
+
+        .wps-status.error {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            display: block;
+        }
+
+        .wps-button {
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .wps-button:hover:not(:disabled) {
+            background-color: #4338ca;
+        }
+
+        .wps-button:disabled {
+            background-color: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .image-preview-container {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f9fafb;
+            border-radius: 6px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-sync-alt"></i> 智能课件迭代优化系统</h1>
+            <div class="subtitle">一体化文件管理 · 智能预览编辑 · 持续优化</div>
+        </header>
+
+        <div class="main-layout">
+            <!-- 左侧：预览区域（占据更大宽度） -->
+            <div class="panel preview-container">
+                <div class="preview-header">
+                    <h2 id="currentFileName">请选择一个文件或使用优化功能</h2>
+                    <div class="btn-group">
+                        <button class="btn btn-sm" onclick="enterEditMode()">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="saveFile()">
+                            <i class="fas fa-save"></i> 保存
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="exportFile()">
+                            <i class="fas fa-download"></i> 导出
+                        </button>
+                    </div>
+                </div>
+
+                <div class="preview-actions">
+                    <div class="zoom-controls">
+                        <span><i class="fas fa-search"></i> 缩放:</span>
+                        <div class="zoom-btn" onclick="zoomOut()">-</div>
+                        <span id="zoomLevel">100%</span>
+                        <div class="zoom-btn" onclick="zoomIn()">+</div>
+                    </div>
+
+                    <div class="btn-group" style="margin-top: 10px;">
+                        <button class="btn btn-sm btn-accent" onclick="addAdjustableElement('<div style=\'padding: 20px; text-align: center; font-family: Arial, sans-serif;\'><h3>可调整元素</h3><p>这个元素可以拖拽、缩放、旋转和调整透明度</p></div>')">
+                            <i class="fas fa-plus"></i> 添加可调整元素
+                        </button>
+                    </div>
+                </div>
+
+                <div id="fileInfo" class="file-info" style="margin-top: 20px;"></div>
+
+                <div class="preview-content" id="previewContent">
+                    <div style="text-align: center; padding: 60px 20px; color: #718096;">
+                        <i class="fas fa-file" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                        <h3>一体化预览区域</h3>
+                        <p>上方可进行课件优化</p>
+                        <p>左侧可上传和管理文件</p>
+                        <p>此区域将显示优化结果或文件预览</p>
+                        <p>支持多种格式：PDF, Word, Excel, PPT, 图片, 文本等</p>
+
+                        <div style="margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; max-width: 900px; margin: 0 auto;">
+                            <div class="feature-card">
+                                <i class="fas fa-magic" style="font-size: 2rem; color: var(--primary); margin-bottom: 15px;"></i>
+                                <h4>智能优化</h4>
+                                <p>智能分析您的内容并提供优化建议</p>
+                            </div>
+                            <div class="feature-card">
+                                <i class="fas fa-file-import" style="font-size: 2rem; color: var(--primary); margin-bottom: 15px;"></i>
+                                <h4>多格式支持</h4>
+                                <p>支持PDF, Word, Excel, 图片等多种格式</p>
+                            </div>
+                            <div class="feature-card">
+                                <i class="fas fa-history" style="font-size: 2rem; color: var(--primary); margin-bottom: 15px;"></i>
+                                <h4>版本追踪</h4>
+                                <p>自动记录每次修改的历史记录</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 微调控制面板 -->
+                <div class="adjustment-controls" id="adjustmentControls">
+                    <div class="control-group">
+                        <label class="control-label">X 位置: <span id="xPosValue">0</span>px</label>
+                        <input type="range" id="xPosControl" class="control-input" min="0" max="2000" value="0">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Y 位置: <span id="yPosValue">0</span>px</label>
+                        <input type="range" id="yPosControl" class="control-input" min="0" max="1000" value="0">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">宽度: <span id="widthValue">100</span>%</label>
+                        <input type="range" id="widthControl" class="control-input" min="10" max="100" value="100">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">高度: <span id="heightValue">100</span>%</label>
+                        <input type="range" id="heightControl" class="control-input" min="10" max="100" value="100">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">旋转: <span id="rotationValue">0</span>°</label>
+                        <input type="range" id="rotationControl" class="control-input" min="0" max="360" value="0">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">透明度: <span id="opacityValue">100</span>%</label>
+                        <input type="range" id="opacityControl" class="control-input" min="0" max="100" value="100">
+                    </div>
+                    <div class="control-group">
+                        <button class="btn btn-sm btn-accent" onclick="resetElementAdjustments()">重置调整</button>
+                        <button class="btn btn-sm btn-success" onclick="applyElementAdjustments()">应用调整</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：功能面板（占据较小宽度） -->
+            <div class="right-panels">
+                <!-- 顶部：文件管理和优化 -->
+                <div class="panel sidebar-right-top">
+                    <div class="optimizer-section">
+                        <h2 class="panel-title"><i class="fas fa-sliders-h"></i> 课件优化</h2>
+
+                        <div class="tab-buttons">
+                            <button class="tab-button active" onclick="switchOptimizerTab('modify')">📝 修改优化</button>
+                        </div>
+
+                        <div id="modifyTab" class="tab-content active">
+                            <p>描述您希望对课件进行的更改：</p>
+                            <textarea id="modificationInput" placeholder="例如：'增加更多关于函数极限的例题'、'简化第二页的布局'、'在第三页添加图表说明'..." style="width: 100%; min-height: 100px; margin: 15px 0; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; resize: vertical;"></textarea>
+
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button class="btn btn-sm" onclick="processModification()">
+                                    <i class="fas fa-magic"></i> 优化
+                                </button>
+                                <button class="btn btn-sm btn-success" onclick="resetToOriginal()">
+                                    <i class="fas fa-undo"></i> 重置
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 20px;">
+                            <h3 style="margin-bottom: 10px; color: #4a5568;">快捷操作</h3>
+                            <div class="btn-group" style="gap: 8px;">
+                                <button class="btn btn-accent btn-sm" onclick="quickOptimization('add_examples')">
+                                    <i class="fas fa-plus-circle"></i> 增加例题
+                                </button>
+                                <button class="btn btn-accent btn-sm" onclick="quickOptimization('simplify')">
+                                    <i class="fas fa-compress-alt"></i> 简化
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="optimizer-section">
+                        <h2 class="panel-title"><i class="fas fa-folder-open"></i> 文件管理</h2>
+
+                        <div class="upload-area" id="uploadArea">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h3>上传文件</h3>
+                            <p>支持PDF, Word, Excel, 图片, 文本等格式</p>
+                            <small>或将文件拖拽至此区域</small>
+                            <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.txt,.md" style="display: none;">
+                        </div>
+
+                        <div class="btn-group" style="gap: 8px; margin-bottom: 15px;">
+                            <button class="btn btn-block" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-folder-open"></i> 选择文件
+                            </button>
+                            <button class="btn btn-block btn-accent" onclick="createNewPresentation()">
+                                <i class="fas fa-plus-circle"></i> 新建PPT
+                            </button>
+                        </div>
+
+                        <div id="uploadProgress" class="progress-bar" style="display: none;">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+
+                        <h3 style="margin: 25px 0 15px; color: #4a5568;">我的文件</h3>
+                        <ul class="file-list" id="fileList">
+                            <li class="file-item">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>暂无文件</span>
+                            </li>
+                        </ul>
+
+                        <div id="image-preview-container" class="image-preview-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧底部：统计和历史 -->
+            <div class="panel sidebar-right">
+                <div class="optimizer-section">
+                    <h2 class="panel-title"><i class="fas fa-chart-bar"></i> 统计信息</h2>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stats-number" id="iterationCount">0</div>
+                            <div class="stats-label">迭代次数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stats-number" id="optimizationCount">0</div>
+                            <div class="stats-label">优化次数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stats-number" id="fileCount">0</div>
+                            <div class="stats-label">文件数量</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="optimizer-section">
+                    <h2 class="panel-title"><i class="fas fa-history"></i> 版本历史</h2>
+                    <div id="versionHistory" class="history-list">
+                        <div class="history-item">
+                            <i class="fas fa-history"></i> 暂无历史记录
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中央面板：预览和优化结果 -->
+            <div class="panel preview-container">
+                <div class="preview-header">
+                    <h2 id="currentFileName">请选择一个文件或使用优化功能</h2>
+                    <div class="btn-group">
+                        <button class="btn btn-sm" onclick="enterEditMode()">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="saveFile()">
+                            <i class="fas fa-save"></i> 保存
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="exportFile()">
+                            <i class="fas fa-download"></i> 导出
+                        </button>
+                    </div>
+                </div>
+
+                <div class="preview-actions">
+                    <div class="zoom-controls">
+                        <span><i class="fas fa-search"></i> 缩放:</span>
+                        <div class="zoom-btn" onclick="zoomOut()">-</div>
+                        <span id="zoomLevel">100%</span>
+                        <div class="zoom-btn" onclick="zoomIn()">+</div>
+                    </div>
+
+                    <div class="btn-group" style="margin-top: 10px;">
+                        <button class="btn btn-sm btn-accent" onclick="addAdjustableElement('<div style=\'padding: 20px; text-align: center; font-family: Arial, sans-serif;\'><h3>可调整元素</h3><p>这个元素可以拖拽、缩放、旋转和调整透明度</p></div>')">
+                            <i class="fas fa-plus"></i> 添加可调整元素
+                        </button>
+                    </div>
+                </div>
+
+                <div id="fileInfo" class="file-info" style="margin-top: 20px;"></div>
+
+                <div class="preview-content" id="previewContent">
+                    <div style="text-align: center; padding: 60px 20px; color: #718096;">
+                        <i class="fas fa-file" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                        <h3>一体化预览区域</h3>
+                        <p>上方可进行课件优化</p>
+                        <p>左侧可上传和管理文件</p>
+                        <p>此区域将显示优化结果或文件预览</p>
+                        <p>支持多种格式：PDF, Word, Excel, PPT, 图片, 文本等</p>
+                    </div>
+                </div>
+
+                <!-- 微调控制面板 -->
+                <div class="adjustment-controls" id="adjustmentControls">
+                    <div class="control-group">
+                        <label class="control-label">X 位置: <span id="xPosValue">0</span>px</label>
+                        <input type="range" id="xPosControl" class="control-input" min="0" max="2000" value="0">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Y 位置: <span id="yPosValue">0</span>px</label>
+                        <input type="range" id="yPosControl" class="control-input" min="0" max="2000" value="0">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">宽度: <span id="widthValue">100</span>%</label>
+                        <input type="range" id="widthControl" class="control-input" min="10" max="200" value="100">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">高度: <span id="heightValue">100</span>%</label>
+                        <input type="range" id="heightControl" class="control-input" min="10" max="200" value="100">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">旋转: <span id="rotationValue">0</span>°</label>
+                        <input type="range" id="rotationControl" class="control-input" min="0" max="360" value="0">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">透明度: <span id="opacityValue">100</span>%</label>
+                        <input type="range" id="opacityControl" class="control-input" min="0" max="100" value="100">
+                    </div>
+                </div>
+
+                <!-- 微调工具栏 -->
+                <div class="adjustment-toolbar" id="adjustmentToolbar">
+                    <button class="toolbar-btn" id="undoBtn" title="撤销 (Ctrl+Z)">撤销</button>
+                    <button class="toolbar-btn" id="redoBtn" title="重做 (Ctrl+Y)">重做</button>
+                    <button class="toolbar-btn" id="lockBtn" title="锁定/解锁">锁定</button>
+                    <button class="toolbar-btn" id="resetBtn" title="重置">重置</button>
+                </div>
+
+                <!-- 性能监控 -->
+                <div class="performance-monitor" id="performanceMonitor">
+                    <div>响应时间: <span id="responseTime">0</span>ms</div>
+                    <div>帧率: <span id="frameRate">0</span> FPS</div>
+                </div>
+
+                <div class="editing-overlay" id="editingOverlay">
+                    <div class="edit-modal">
+                        <h3 style="margin-bottom: 20px; color: var(--primary);"><i class="fas fa-edit"></i> 编辑内容</h3>
+                        <textarea id="editContent" placeholder="在此编辑文件内容..."></textarea>
+                        <div class="btn-group" style="justify-content: flex-end;">
+                            <button class="btn btn-danger" onclick="cancelEdit()">
+                                <i class="fas fa-times"></i> 取消
+                            </button>
+                            <button class="btn btn-success" onclick="saveEdit()">
+                                <i class="fas fa-check"></i> 保存修改
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧面板：统计和历史 -->
+        <div class="panel sidebar-right">
+                <h2 class="panel-title"><i class="fas fa-chart-bar"></i> 优化统计</h2>
+
+                <div class="stats-card">
+                    <div class="stats-number" id="iterationCount">0</div>
+                    <div class="stats-label">迭代次数</div>
+                </div>
+
+                <div class="stats-card">
+                    <div class="stats-number" id="fileCount">0</div>
+                    <div class="stats-label">处理文件</div>
+                </div>
+
+                <div class="stats-card">
+                    <div class="stats-number" id="optimizationCount">0</div>
+                    <div class="stats-label">优化操作</div>
+                </div>
+
+                </div>
+
+                <div style="margin-top: 25px;">
+                    <h3 style="margin-bottom: 15px; color: #4a5568;">工具</h3>
+                    <div class="btn-group" style="flex-direction: column; gap: 10px;">
+                        <button class="btn btn-warning" onclick="compareVersions()">
+                            <i class="fas fa-code-compare"></i> 版本对比
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteFileVersion()">
+                            <i class="fas fa-trash"></i> 删除版本
+                        </button>
+                        <button class="btn" onclick="restoreVersion()">
+                            <i class="fas fa-arrow-rotate-left"></i> 恢复版本
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 模拟的原始课件内容
+        const originalContent = {
+            title: "数学分析 - 函数与极限",
+            slides: [
+                {
+                    title: "函数的基本概念",
+                    content: "函数是一种特殊的关系，将一个集合的每个元素映射到另一个集合的唯一元素。形式上，函数f从集合A到集合B是指一个规则，对于A中的每个元素x，都有B中唯一确定的元素y与之对应，记作f(x)=y。"
+                },
+                {
+                    title: "极限的定义",
+                    content: "极限是数学分析中最基本的概念之一。直观地说，当自变量x无限接近某个值a时，函数f(x)无限接近某个常数L，则称L是f(x)当x趋于a时的极限。形式化定义为：对于任意给定的正数ε，存在正数δ，使得当0<|x-a|<δ时，恒有|f(x)-L|<ε。"
+                },
+                {
+                    title: "连续性的概念",
+                    content: "函数f在点a处连续，当且仅当满足三个条件：1)f(a)有定义；2)lim(x→a)f(x)存在；3)lim(x→a)f(x)=f(a)。直观地讲，连续函数的图像是一条不间断的曲线。"
+                }
+            ]
+        };
+
+        // 模拟文件存储
+        let fileStore = {};
+        let currentFile = null;
+        let currentZoom = 100;
+        let currentEditMode = false;
+        let fileHistory = {};
+        let iterationCount = 0;
+        let optimizationHistory = [];
+
+        // 当前优化的内容
+        let currentContent = JSON.parse(JSON.stringify(originalContent));
+
+        // 支持的文件格式
+        const supportedFormats = {
+            text: ['.txt', '.md', '.csv'],
+            image: ['.jpg', '.jpeg', '.png', '.gif', '.bmp'],
+            document: ['.pdf', '.doc', '.docx', '.odt'],
+            spreadsheet: ['.xls', '.xlsx', '.ods'],
+            presentation: ['.ppt', '.pptx', '.odp']
+        };
+
+        // 页面加载初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 文件上传处理
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+            document.getElementById('uploadArea').addEventListener('click', function() {
+                document.getElementById('fileInput').click();
+            });
+
+            // 拖拽上传功能
+            const uploadArea = document.getElementById('uploadArea');
+
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('drag-over');
+            });
+
+            uploadArea.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                handleMultipleFiles(files);
+            });
+
+            // 初始化示例文件
+            initSampleFiles();
+
+            // 更新统计信息
+            updateStats();
+
+            // 初始化微调功能
+            initAdjustmentFeatures();
+
+            // 初始化RAG系统
+            initRAGSystem();
+
+            // 开始性能监控
+            startPerformanceMonitoring();
+        });
+
+        function initSampleFiles() {
+            // 添加一些示例文件以展示功能
+            const sampleFiles = [
+                {
+                    id: 'sample1',
+                    name: '数学分析课件.pptx',
+                    type: 'presentation',
+                    size: 1024000,
+                    lastModified: new Date().toISOString(),
+                    content: '函数与极限\n\n1. 函数的基本概念\n函数是一种特殊的关系，将一个集合的每个元素映射到另一个集合的唯一元素。\n\n2. 极限的定义\n极限是数学分析中最基本的概念之一。\n\n3. 连续性的概念\n函数f在点a处连续的定义...',
+                    thumbnail: 'ppt'
+                },
+                {
+                    id: 'sample2',
+                    name: '线性代数讲义.pdf',
+                    type: 'document',
+                    size: 2048000,
+                    lastModified: new Date().toISOString(),
+                    content: '线性代数基础\n\n向量空间\n\n在数学中，向量空间（或线性空间）是向量的集合，可以进行加法和标量乘法运算。\n\n矩阵运算\n\n矩阵是矩形数组的数字，排列在行和列中。\n\n特征值和特征向量\n\nAv = λv',
+                    thumbnail: 'pdf'
+                },
+                {
+                    id: 'sample3',
+                    name: '统计作业.xlsx',
+                    type: 'spreadsheet',
+                    size: 1536000,
+                    lastModified: new Date().toISOString(),
+                    content: '学生成绩统计表:\n\n姓名\t数学\t英语\t物理\t化学\n张三\t95\t87\t92\t88\n李四\t78\t91\t85\t90\n王五\t88\t82\t94\t91',
+                    thumbnail: 'xls'
+                }
+            ];
+
+            sampleFiles.forEach(file => {
+                fileStore[file.id] = file;
+                addToFileList(file);
+            });
+
+            // 为示例文件添加历史记录
+            fileHistory['sample1'] = [
+                {
+                    version: 1,
+                    timestamp: new Date(Date.now() - 86400000).toISOString(),
+                    action: 'created',
+                    changes: '初始创建'
+                },
+                {
+                    version: 2,
+                    timestamp: new Date().toISOString(),
+                    action: 'edited',
+                    changes: '增加了极限定义部分'
+                }
+            ];
+        }
+
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            handleMultipleFiles(files);
+        }
+
+        function handleMultipleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                uploadFile(file);
+            }
+        }
+
+        function uploadFile(file) {
+            console.log("开始上传文件:", file.name);
+            const fileId = generateFileId();
+            const fileExt = getFileExtension(file.name).toLowerCase();
+
+            // 显示上传进度
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('progressFill');
+            if (progressDiv && progressFill) {
+                progressDiv.style.display = 'block';
+            } else {
+                console.error("未找到上传进度元素");
+            }
+
+            // 模拟上传进度
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 10;
+                if (progressFill) {
+                    progressFill.style.width = progress + '%';
+                }
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        if (progressDiv) {
+                            progressDiv.style.display = 'none';
+                        }
+                    }, 500);
+                }
+            }, 100);
+
+            // 读取文件内容
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                console.log("文件读取完成:", file.name);
+                const content = e.target.result;
+
+                const fileInfo = {
+                    id: fileId,
+                    name: file.name,
+                    type: getFileType(fileExt),
+                    size: file.size,
+                    lastModified: new Date(file.lastModified).toISOString(),
+                    content: content,
+                    rawData: e.target.result, // 保存原始数据用于PDF预览
+                    thumbnail: getThumbnailClass(fileExt),
+                    extension: fileExt
+                };
+
+                // 保存文件
+                fileStore[fileId] = fileInfo;
+                console.log("文件已保存到store，ID:", fileId);
+
+                // 添加到文件列表
+                addToFileList(fileInfo);
+                console.log("已调用addToFileList");
+
+                // 添加到历史记录
+                if (!fileHistory[fileId]) {
+                    fileHistory[fileId] = [];
+                }
+                fileHistory[fileId].push({
+                    version: 1,
+                    timestamp: new Date().toISOString(),
+                    action: 'uploaded',
+                    changes: `上传了文件: ${file.name}`
+                });
+
+                // 隐藏上传进度
+                setTimeout(() => {
+                    if (progressDiv) {
+                        progressDiv.style.display = 'none';
+                    }
+                }, 500);
+
+                showNotification(`文件 ${file.name} 上传成功！`, 'success');
+
+                // 选中新上传的文件
+                loadFile(fileId);
+                console.log("已调用loadFile");
+
+                // 更新统计
+                updateStats();
+                console.log("已更新统计信息");
+            };
+
+            reader.onerror = function() {
+                console.error("文件读取失败:", file.name);
+                showNotification(`文件 ${file.name} 上传失败！`, 'error');
+
+                // 隐藏上传进度
+                setTimeout(() => {
+                    const progressDiv = document.getElementById('uploadProgress');
+                    if (progressDiv) {
+                        progressDiv.style.display = 'none';
+                    }
+                }, 500);
+            };
+
+            // 根据文件类型读取内容
+            if (supportedFormats.text.includes(fileExt) || supportedFormats.image.includes(fileExt) || supportedFormats.document.includes(fileExt) || supportedFormats.presentation.includes(fileExt)) {
+                if (supportedFormats.text.includes(fileExt)) {
+                    console.log("读取文本文件");
+                    reader.readAsText(file);
+                } else if (supportedFormats.image.includes(fileExt)) {
+                    console.log("读取图像文件");
+                    reader.readAsDataURL(file);
+                } else if (supportedFormats.document.includes(fileExt)) {
+                    if (fileExt === '.pdf') {
+                        // 对于PDF文件，读取为ArrayBuffer以便正确显示
+                        reader.readAsArrayBuffer(file);
+                    } else {
+                        // 对于其他文档格式，读取为文本
+                        reader.readAsText(file);
+                    }
+                } else if (supportedFormats.presentation.includes(fileExt)) {
+                    // 对于PPT等演示文稿文件，读取为DataURL以获得Base64编码，这样可以创建blob URL用于下载或基本预览
+                    reader.readAsDataURL(file);
+                }
+            } else {
+                console.log("处理非文本/非图像/非文档文件");
+                // 对于其他类型，只保存元数据
+                const fileInfo = {
+                    id: fileId,
+                    name: file.name,
+                    type: getFileType(fileExt),
+                    size: file.size,
+                    lastModified: new Date(file.lastModified).toISOString(),
+                    content: `[${fileExt.toUpperCase()} 文件，内容预览待实现]\n\n文件路径: ${file.name}\n文件大小: ${formatFileSize(file.size)}\n上传时间: ${new Date().toLocaleString()}`,
+                    rawData: null, // 非文档类型不需要rawData
+                    thumbnail: getThumbnailClass(fileExt),
+                    extension: fileExt
+                };
+
+                // 保存文件
+                fileStore[fileId] = fileInfo;
+                console.log("非文本/图像/文档文件已保存到store，ID:", fileId);
+
+                // 添加到文件列表
+                addToFileList(fileInfo);
+                console.log("已调用addToFileList（非文本/图像/文档）");
+
+                if (!fileHistory[fileId]) {
+                    fileHistory[fileId] = [];
+                }
+                fileHistory[fileId].push({
+                    version: 1,
+                    timestamp: new Date().toISOString(),
+                    action: 'uploaded',
+                    changes: `上传了文件: ${file.name}`
+                });
+
+                // 隐藏上传进度
+                setTimeout(() => {
+                    if (progressDiv) {
+                        progressDiv.style.display = 'none';
+                    }
+                }, 500);
+
+                showNotification(`文件 ${file.name} 上传成功！`, 'success');
+
+                // 选中新上传的文件
+                loadFile(fileId);
+                console.log("已调用loadFile（非文本/图像/文档）");
+
+                // 更新统计
+                updateStats();
+                console.log("已更新统计信息（非文本/图像/文档）");
+            }
+        }
+
+        function getFileExtension(filename) {
+            return '.' + filename.split('.').pop().toLowerCase();
+        }
+
+        function getFileType(ext) {
+            if (supportedFormats.text.includes(ext)) return 'text';
+            if (supportedFormats.image.includes(ext)) return 'image';
+            if (supportedFormats.document.includes(ext)) return 'document';
+            if (supportedFormats.spreadsheet.includes(ext)) return 'spreadsheet';
+            if (supportedFormats.presentation.includes(ext)) return 'presentation';
+            return 'other';
+        }
+
+        function getThumbnailClass(ext) {
+            const extLower = ext.toLowerCase();
+            if (extLower === '.pdf') return 'pdf';
+            if (['.doc', '.docx'].includes(extLower)) return 'doc';
+            if (['.xls', '.xlsx'].includes(extLower)) return 'xls';
+            if (['.ppt', '.pptx'].includes(extLower)) return 'ppt';
+            if (['.jpg', '.jpeg', '.png', '.gif'].includes(extLower)) return 'image';
+            if (['.txt', '.md'].includes(extLower)) return 'txt';
+            return 'file';
+        }
+
+        function generateFileId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function addToFileList(file) {
+            console.log("添加文件到列表:", file); // 调试信息
+            const fileList = document.getElementById('fileList');
+
+            if (!fileList) {
+                console.error("找不到文件列表元素");
+                return;
+            }
+
+            // 清除"暂无文件"提示 - 修复：检查是否为元素节点
+            const firstChild = fileList.firstElementChild; // 使用firstElementChild而不是firstChild
+            if (firstChild && firstChild.querySelector && firstChild.querySelector('i.fa-exclamation-circle')) {
+                console.log("清除了'暂无文件'提示");
+                fileList.innerHTML = '';
+            }
+
+            const fileItem = document.createElement('li'); // 使用li而不是div，因为父容器是ul
+            fileItem.className = 'file-item';
+            fileItem.dataset.fileId = file.id;
+            fileItem.onclick = () => loadFile(file.id);
+
+            let iconClass = 'fa-file';
+            if (file.thumbnail === 'pdf') iconClass = 'fa-file-pdf';
+            else if (['doc', 'docx'].includes(file.thumbnail)) iconClass = 'fa-file-word';
+            else if (['xls', 'xlsx'].includes(file.thumbnail)) iconClass = 'fa-file-excel';
+            else if (['ppt', 'pptx'].includes(file.thumbnail)) iconClass = 'fa-file-powerpoint';
+            else if (file.thumbnail === 'image') iconClass = 'fa-file-image';
+            else if (file.thumbnail === 'txt') iconClass = 'fa-file-lines';
+
+            fileItem.innerHTML = `
+                <i class="fas ${iconClass}"></i>
+                <div style="flex: 1; position: relative; padding-right: 30px;">
+                    <div>${file.name}</div>
+                    <div class="file-size">${formatFileSize(file.size)}</div>
+                </div>
+                <button class="btn btn-warning btn-sm delete-btn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 2px 8px; font-size: 0.8em; min-width: auto; width: auto; background: #f59e0b !important; border-color: #f59e0b !important;" onclick="deleteFile('${file.id}', event)">
+                    <i class="fas fa-trash" style="color: #fff;"></i>
+                </button>
+            `;
+
+            fileList.appendChild(fileItem);
+            console.log("文件已添加到列表，当前列表项数量:", fileList.children.length);
+        }
+
+        // 删除文件功能
+        function deleteFile(fileId, event) {
+            event.stopPropagation(); // 阻止事件冒泡，防止触发文件选择
+
+            if (!confirm('确定要删除这个文件吗？此操作不可恢复。')) {
+                return; // 如果用户取消，则不执行删除
+            }
+
+            // 从文件存储中删除文件
+            delete fileStore[fileId];
+
+            // 从文件历史记录中删除
+            if (fileHistory[fileId]) {
+                delete fileHistory[fileId];
+            }
+
+            // 从文件列表中移除文件项
+            const fileItem = document.querySelector(`.file-item[data-file-id="${fileId}"]`);
+            if (fileItem) {
+                fileItem.remove();
+            }
+
+            // 如果文件列表为空，显示"暂无文件"提示
+            const fileList = document.getElementById('fileList');
+            if (fileList.children.length === 0) {
+                fileList.innerHTML = `
+                    <li class="file-item">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>暂无文件</span>
+                    </li>
+                `;
+            }
+
+            // 如果删除的是当前选中的文件，则清除预览区域
+            if (currentFile && currentFile.id === fileId) {
+                currentFile = null;
+
+                // 清空预览内容
+                const previewContent = document.getElementById('previewContent');
+                if (previewContent) {
+                    previewContent.innerHTML = `
+                        <div style="text-align: center; padding: 60px 20px; color: #718096;">
+                            <i class="fas fa-file" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                            <h3>一体化预览区域</h3>
+                            <p>上方可进行课件优化</p>
+                            <p>左侧可上传和管理文件</p>
+                            <p>此区域将显示优化结果或文件预览</p>
+                            <p>支持多种格式：PDF, Word, Excel, PPT, 图片, 文本等</p>
+                        </div>
+                    `;
+                }
+
+                // 清空文件信息区域
+                const fileInfoElement = document.getElementById('fileInfo');
+                if (fileInfoElement) {
+                    fileInfoElement.innerHTML = '';
+                }
+
+                // 更新文件名显示
+                const fileNameElement = document.getElementById('currentFileName');
+                if (fileNameElement) {
+                    fileNameElement.textContent = '请选择一个文件或使用优化功能';
+                }
+            }
+
+            // 更新统计
+            updateStats();
+
+            showNotification('文件已删除', 'info');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function updateVersionHistory() {
+            if (!currentFile) return;
+
+            const versionHistory = document.getElementById('versionHistory');
+            const history = fileHistory[currentFile.id] || [];
+
+            if (history.length > 0) {
+                const historyHtml = history.reverse().map(version => `
+                    <div class="history-item">
+                        <i class="fas fa-${version.action === 'created' ? 'plus-circle' : version.action === 'edited' ? 'edit' : 'upload'}"></i>
+                        <strong>v${version.version}</strong> - ${version.changes}
+                        <small style="float: right; color: #718096;">${new Date(version.timestamp).toLocaleDateString()}</small>
+                        <div style="font-size: 0.8em; color: #94a3b8; margin-top: 3px;">
+                            ${new Date(version.timestamp).toLocaleTimeString()}
+                        </div>
+                    </div>
+                `).join('');
+                versionHistory.innerHTML = historyHtml;
+            } else {
+                versionHistory.innerHTML = '<div class="history-item"><i class="fas fa-history"></i> 暂无历史记录</div>';
+            }
+        }
+
+        function loadFile(fileId) {
+            currentFile = fileStore[fileId];
+
+            // 高亮选中的文件
+            document.querySelectorAll('.file-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            document.querySelector(`.file-item[data-file-id="${fileId}"]`).classList.add('selected');
+
+            // 更新预览
+            updatePreview();
+
+            // 更新文件信息
+            updateFileInfo();
+
+            // 更新版本历史
+            updateVersionHistory();
+        }
+
+            } else if (supportedFormats.image.includes(currentFile.extension)) {
+                contentHtml = `<img src="${currentFile.content}" class="image-content" alt="预览图片">`;
+            } else if (supportedFormats.presentation.includes(currentFile.extension)) {
+                // 如果文件有presentationData，说明这是编辑过的演示文稿
+                if (currentFile.presentationData) {
+                    loadPresentationEditor(currentFile);
+                    return;
+                }
+
+                // 尝试使用WPS在线预览
+                const wpsPreviewUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(window.location.origin + '/' + currentFile.name)}`;
+
+                // 如果是Base64数据URL，则需要特殊处理
+                if (currentFile.content && currentFile.content.startsWith('data:')) {
+                    // 为PPT文件创建WPS预览以及本地解析方案
+                    contentHtml = `
+                        <div class="document-content">
+                            <div style="text-align: center; padding: 20px;">
+                                <i class="fas fa-file-powerpoint" style="font-size: 4rem; color: #ec4899; margin-bottom: 20px;"></i>
+                                <h3>PPT 预览</h3>
+                                <p>文件: ${currentFile.name}</p>
+                                <p>大小: ${formatFileSize(currentFile.size)}</p>
+
+                                <div style="margin-top: 20px;">
+                                    <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 15px 0;">
+                                        <p>正在尝试解析PPT内容...</p>
+                                        <div id="local-ppt-preview-container" style="width:100%; min-height:400px; border:1px solid #ddd; padding: 20px; background:white; display:none;">
+                                            <h4>PPT 内容预览</h4>
+                                            <div id="ppt-content-display"></div>
+                                        </div>
+                                        <div id="ppt-placeholder" style="padding: 40px 20px;">
+                                            <p>正在尝试提取PPT内容...</p>
+                                        </div>
+                                        <div style="margin-top: 15px;">
+                                            <button class="btn btn-primary" onclick="extractAndDisplayPptContent('${currentFile.id}', '${currentFile.name}', '${currentFile.content}')">提取PPT内容</button>
+                                            <button class="btn btn-secondary" onclick="downloadFile('${currentFile.id}')">下载文件</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // 如果已经有文本内容，则按幻灯片功能处理
+                    const slides = currentFile.content.split(/\n\s*\n/).filter(slide => slide.trim() !== '');
+
+                    if (slides.length > 0) {
+                        let slidesHtml = '<div class="slide-container">';
+
+                        // 添加导航按钮
+                        slidesHtml += `
+                            <div class="slide-nav slide-prev" onclick="prevSlide()">&#8249;</div>
+                            <div class="slide-nav slide-next" onclick="nextSlide()">&#8250;</div>
+                        `;
+
+                        // 添加幻灯片内容
+                        slides.forEach((slide, index) => {
+                            slidesHtml += `
+                                <div class="slide ${index === 0 ? 'active' : ''}" id="slide-${index}">
+                                    <h3>幻灯片 ${index + 1}</h3>
+                                    <div>${slide.replace(/\n/g, '<br>')}</div>
+                                </div>
+                            `;
+                        });
+
+                        slidesHtml += '</div>';
+
+                        // 添加缩略图导航
+                        slidesHtml += '<div class="slide-thumbnails">';
+                        slides.forEach((slide, index) => {
+                            slidesHtml += `<div class="thumbnail-item ${index === 0 ? 'active' : ''}" onclick="goToSlide(${index})">${index + 1}</div>`;
+                        });
+                        slidesHtml += '</div>';
+
+                        // 添加页面导航
+                        slidesHtml += `
+                            <div class="page-navigation">
+                                <button class="btn btn-sm" onclick="prevSlide()">上一页</button>
+                                <input type="number" id="slideInput" class="page-input" min="1" max="${slides.length}" value="1" onchange="jumpToSlide()">
+                                <span class="page-counter">/${slides.length}</span>
+                                <button class="btn btn-sm" onclick="nextSlide()">下一页</button>
+                            </div>
+                        `;
+
+                        contentHtml = slidesHtml;
+                    } else {
+                        contentHtml = `<div class="text-content" id="textContent">${escapeHtml(currentFile.content)}</div>`;
+                    }
+                }
+            } else if (supportedFormats.document.includes(currentFile.extension)) {
+                // PDF文件的预览功能
+                if (currentFile.extension && currentFile.extension.toLowerCase() === '.pdf') {
+                    // 对于PDF文件，创建对象标签来嵌入PDF
+                    contentHtml = `
+                        <div style="width:100%; height:600px;">
+                            <object data="${URL.createObjectURL(new Blob([currentFile.rawData], {type: 'application/pdf'}))}"
+                                    type="application/pdf"
+                                    width="100%"
+                                    height="100%">
+                                <p>您的浏览器不支持PDF预览，请<a href="#" onclick="downloadFile('${currentFile.id}')">下载</a>文件查看。</p>
+                            </object>
+                        </div>
+                    `;
+                } else {
+                    // 其他文档类型的页面功能
+                    // 检查是否是模拟内容，如果是则显示原始内容
+                    let actualContent = currentFile.content;
+
+                    // 如果是模拟内容，提取实际文件名作为标题
+                    if (actualContent.startsWith('[') && actualContent.includes('内容预览待实现')) {
+                        // 为模拟内容创建更合适的结构
+                        actualContent = `文件信息:\n${currentFile.name}\n\n文件大小: ${formatFileSize(currentFile.size)}\n上传时间: ${new Date().toLocaleString()}\n\n此格式的内容预览功能正在开发中...`;
+                    }
+
+                    // 按照换行符和空行分割内容为页面
+                    const pages = actualContent.split(/\n\s*\n/).filter(page => page.trim() !== '');
+
+                    if (pages.length > 0) {
+                        let pagesHtml = '<div class="virtual-scroll-container" id="virtualScrollContainer">';
+
+                        // 创建多个页面div
+                        pages.forEach((page, index) => {
+                            pagesHtml += `
+                                <div class="pdf-page ${index === 0 ? 'active' : ''}" id="pdf-page-${index}">
+                                    <h3>第 ${index + 1} 页</h3>
+                                    <div>${page.replace(/\n/g, '<br>')}</div>
+                                </div>
+                            `;
+                        });
+
+                        pagesHtml += '</div>';
+
+                        // 添加页面导航
+                        pagesHtml += `
+                            <div class="page-navigation">
+                                <button class="btn btn-sm" onclick="prevPage()">上一页</button>
+                                <input type="number" id="pageInput" class="page-input" min="1" max="${pages.length}" value="1" onchange="jumpToPage()">
+                                <span class="page-counter">/${pages.length}</span>
+                                <button class="btn btn-sm" onclick="nextPage()">下一页</button>
+                            </div>
+
+                            <div class="scroll-progress">
+                                <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+                            </div>
+                        `;
+
+                        contentHtml = pagesHtml;
+                    } else {
+                        contentHtml = `
+                            <div class="document-content">
+                                <div style="text-align: center; padding: 40px 20px;">
+                                    <i class="fas fa-file-pdf" style="font-size: 4rem; color: #ef4444; margin-bottom: 20px;"></i>
+                                    <h3>PDF 预览</h3>
+                                    <p>文件: ${currentFile.name}</p>
+                                    <p>大小: ${formatFileSize(currentFile.size)}</p>
+                                    <div style="margin-top: 20px;">
+                                        <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 15px 0; white-space: pre-line;">
+                                            ${escapeHtml(currentFile.content)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            } else {
+                contentHtml = `
+                    <div class="document-content">
+                        <div style="text-align: center; padding: 40px 20px;">
+                            <i class="fas fa-file" style="font-size: 4rem; color: #6b7280; margin-bottom: 20px;"></i>
+                            <h3>${getFileTypeName(currentFile.type)} 预览</h3>
+                            <p>文件: ${currentFile.name}</p>
+                            <p>大小: ${formatFileSize(currentFile.size)}</p>
+                            <p>格式: ${(currentFile.extension || '').toUpperCase() || '未知'}</p>
+                            <div style="margin-top: 20px;">
+                                <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 15px 0; white-space: pre-line;">
+                                    ${escapeHtml(currentFile.content)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            previewContent.innerHTML = contentHtml;
+
+            // 为PDF虚拟滚动容器添加滚动事件监听
+            if (supportedFormats.document.includes(currentFile.extension) && currentFile.extension.toLowerCase() !== '.pdf') {
+                const scrollContainer = document.getElementById('virtualScrollContainer');
+                if (scrollContainer) {
+                    scrollContainer.addEventListener('scroll', updateScrollProgress);
+
+                    // 为滚动容器添加鼠标滚轮事件
+                    scrollContainer.addEventListener('wheel', handleWheelEvent);
+                }
+            }
+
+            // 为PPT幻灯片设置键盘事件
+            if (supportedFormats.presentation.includes(currentFile.extension)) {
+                document.addEventListener('keydown', handlePresentationKeys);
+            }
+        }
+
+        function updateOptimizerPreview() {
+            const previewContent = document.getElementById('previewContent');
+            const fileName = document.getElementById('currentFileName');
+
+            fileName.textContent = currentContent.title;
+
+            let html = `<h3 style="margin-bottom: 20px; color: var(--primary);">${currentContent.title}</h3>`;
+
+            currentContent.slides.forEach((slide, index) => {
+                html += `
+                    <div class="slide-preview" style="background: white; border-radius: 8px; padding: 20px; margin-bottom: 15px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); border: 1px solid #eaeaea;">
+                        <div class="slide-title" style="font-size: 1.4rem; color: #2d3748; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 2px solid #edf2f7;">${index + 1}. ${slide.title}</div>
+                        <div class="slide-content" style="color: #4a5568; line-height: 1.7;">${slide.content}</div>
+                    </div>
+                `;
+            });
+
+            previewContent.innerHTML = html;
+        }
+
+        function getFileTypeName(fileType) {
+            const typeNames = {
+                'text': '文本文件',
+                'image': '图像文件',
+                'document': '文档文件',
+                'spreadsheet': '电子表格',
+                'presentation': '演示文稿',
+                'other': '其他文件'
+            };
+            return typeNames[fileType] || '未知类型';
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;")
+                .replace(/\n/g, '<br>');
+        }
+
+        function updateFileInfo() {
+            if (!currentFile) return;
+
+            const fileInfoElement = document.getElementById('fileInfo');
+            if (!fileInfoElement) {
+                // 如果fileInfo元素不存在，可以考虑添加或者忽略此功能
+                return;
+            }
+
+            fileInfoElement.innerHTML = `
+                <p><strong>当前文件:</strong> ${currentFile.name}</p>
+                <p><strong>格式:</strong> ${(currentFile.extension || '').toUpperCase() || '未知'}</p>
+                <p><strong>大小:</strong> ${formatFileSize(currentFile.size)}</p>
+                <p><strong>类型:</strong> ${getFileTypeName(currentFile.type)}</p>
+                <p><strong>最后修改:</strong> ${new Date(currentFile.lastModified).toLocaleString()}</p>
+            `;
+        }
+
+
+        function enterEditMode() {
+            if (!currentFile) {
+                if (currentContent) {
+                    // 如果没有选中文件，但有优化内容，允许编辑
+                    showNotification('当前正在编辑优化后的内容', 'info');
+                    return;
+                }
+                showNotification('请先选择一个文件！', 'error');
+                return;
+            }
+
+            // 检查文件类型是否支持编辑
+            if (!supportedFormats.text.includes(currentFile.extension)) {
+                showNotification('此文件类型不支持文本编辑！', 'error');
+                return;
+            }
+
+            currentEditMode = true;
+            document.getElementById('editingOverlay').classList.add('active');
+            document.getElementById('editContent').value = currentFile.content;
+        }
+
+        function cancelEdit() {
+            currentEditMode = false;
+            document.getElementById('editingOverlay').classList.remove('active');
+        }
+
+        function saveEdit() {
+            if (!currentFile) return;
+
+            const newContent = document.getElementById('editContent').value;
+
+            // 更新文件内容
+            currentFile.content = newContent;
+            fileStore[currentFile.id] = currentFile;
+
+            // 添加到历史记录
+            const lastVersion = fileHistory[currentFile.id]?.length || 0;
+            fileHistory[currentFile.id] = fileHistory[currentFile.id] || [];
+            fileHistory[currentFile.id].push({
+                version: lastVersion + 1,
+                timestamp: new Date().toISOString(),
+                action: 'edited',
+                changes: `编辑了内容 (第${lastVersion + 1}版)`
+            });
+
+            // 更新预览
+            updatePreview();
+            updateVersionHistory();
+
+            // 退出编辑模式
+            currentEditMode = false;
+            document.getElementById('editingOverlay').classList.remove('active');
+
+            showNotification('修改已保存！', 'success');
+        }
+
+        function saveFile() {
+            if (!currentFile && !currentContent) {
+                showNotification('没有可保存的内容！', 'error');
+                return;
+            }
+
+            if (currentFile) {
+                // 模拟保存操作
+                showNotification(`文件 ${currentFile.name} 已保存！`, 'success');
+
+                // 添加保存记录到历史
+                if (!fileHistory[currentFile.id]) fileHistory[currentFile.id] = [];
+                const lastVersion = fileHistory[currentFile.id].length || 0;
+                fileHistory[currentFile.id].push({
+                    version: lastVersion + 1,
+                    timestamp: new Date().toISOString(),
+                    action: 'saved',
+                    changes: `手动保存 (第${lastVersion + 1}版)`
+                });
+            } else if (currentContent) {
+                showNotification('优化后的内容已保存！', 'success');
+            }
+
+        }
+
+        function exportFile() {
+            if (!currentFile && !currentContent) {
+                showNotification('没有可导出的内容！', 'error');
+                return;
+            }
+
+            let fileName = currentFile ? currentFile.name : currentContent.title;
+            // 模拟导出操作
+            showNotification(`正在导出 ${fileName}...`, 'info');
+
+            // 在实际应用中，这里会触发文件下载
+            setTimeout(() => {
+                showNotification(`${fileName} 已导出！`, 'success');
+            }, 1500);
+        }
+
+        function zoomIn() {
+            if (currentZoom < 200) {
+                currentZoom += 25;
+                updateZoom();
+            }
+        }
+
+        function zoomOut() {
+            if (currentZoom > 25) {
+                currentZoom -= 25;
+                updateZoom();
+            }
+        }
+
+        function updateZoom() {
+            document.getElementById('zoomLevel').textContent = currentZoom + '%';
+            // 应用缩放到预览内容
+            const previewContent = document.getElementById('previewContent');
+            previewContent.style.transform = `scale(${currentZoom / 100})`;
+            previewContent.style.transformOrigin = 'top left';
+        }
+
+        function compareVersions() {
+            showNotification('版本对比功能正在开发中...', 'info');
+        }
+
+        function deleteFileVersion() {
+            showNotification('版本删除功能正在开发中...', 'info');
+        }
+
+        function restoreVersion() {
+            showNotification('版本恢复功能正在开发中...', 'info');
+        }
+
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification show ' + type;
+
+            setTimeout(() => {
+                notification.className = 'notification';
+            }, 3000);
+        }
+
+        // 以下是优化功能相关代码
+        function processModification() {
+            const modificationText = document.getElementById('modificationInput').value.trim();
+
+            if (!modificationText) {
+                showNotification('请输入您的修改意见！', 'error');
+                return;
+            }
+
+            showNotification('正在处理您的修改意见...', 'info');
+
+            // 创建智能索引和上下文分析
+            const contextAnalysis = analyzeContext(modificationText, currentContent);
+
+            // 执行修改
+            const newContent = performContextualModification(modificationText, currentContent, contextAnalysis);
+
+            // 更新统计
+            iterationCount++;
+            optimizationHistory.push({
+                modification: modificationText,
+                timestamp: new Date().toISOString(),
+                context: contextAnalysis
+            });
+
+            // 更新当前内容
+            currentContent = newContent;
+
+            // 渲染预览
+            updateOptimizerPreview();
+
+            // 更新统计数据
+            updateStats();
+
+            // 清空输入框
+            document.getElementById('modificationInput').value = '';
+
+            showNotification('修改完成！', 'success');
+        }
+
+        // 智能上下文分析函数
+        function analyzeContext(modification, content) {
+            const analysis = {
+                keywords: [],
+                targetSections: [],
+                modificationType: 'general',
+                priority: 'normal'
+            };
+
+            // 分析修改请求中的关键词
+            if (modification.includes('例题') || modification.includes('题目') || modification.includes('练习')) {
+                analysis.keywords.push('例题', '题目', '练习');
+                analysis.modificationType = 'addition';
+            }
+            if (modification.includes('简化') || modification.includes('精简') || modification.includes('简略')) {
+                analysis.keywords.push('简化', '精简');
+                analysis.modificationType = 'reduction';
+            }
+            if (modification.includes('布局') || modification.includes('结构') || modification.includes('排版')) {
+                analysis.keywords.push('布局', '结构', '排版');
+                analysis.modificationType = 'layout';
+            }
+            if (modification.includes('图表') || modification.includes('图像') || modification.includes('图形')) {
+                analysis.keywords.push('图表', '图像', '图形');
+                analysis.modificationType = 'visual';
+            }
+            if (modification.includes('增加') || modification.includes('添加') || modification.includes('补充')) {
+                analysis.keywords.push('增加', '添加', '补充');
+                analysis.modificationType = 'addition';
+            }
+            if (modification.includes('删除') || modification.includes('移除') || modification.includes('去掉')) {
+                analysis.keywords.push('删除', '移除', '去掉');
+                analysis.modificationType = 'removal';
+            }
+
+            // 确定优先级
+            if (modification.toLowerCase().includes('紧急') || modification.toLowerCase().includes('重要')) {
+                analysis.priority = 'high';
+            } else if (modification.toLowerCase().includes('轻微') || modification.toLowerCase().includes('小')) {
+                analysis.priority = 'low';
+            }
+
+            // 确定目标章节
+            for (let i = 0; i < content.slides.length; i++) {
+                if (content.slides[i].title.toLowerCase().includes(modification.toLowerCase()) ||
+                    content.slides[i].content.toLowerCase().includes(modification.toLowerCase())) {
+                    analysis.targetSections.push(i);
+                }
+            }
+
+            return analysis;
+        }
+
+        // 执行上下文相关的修改
+        function performContextualModification(modification, content, contextAnalysis) {
+            const newContent = JSON.parse(JSON.stringify(content));
+
+            // 根据上下文分析执行不同类型的修改
+            switch (contextAnalysis.modificationType) {
+                case 'addition':
+                    // 添加内容
+                    if (contextAnalysis.keywords.some(kw => modification.includes(kw))) {
+                        if (newContent.slides.length > 0) {
+                            newContent.slides[0].content += `<br><br><strong>📘 新增内容：</strong><br>根据您的要求："${modification}"，我们在此处添加了相关内容。`;
+                        }
+                    }
+                    break;
+
+                case 'reduction':
+                    // 简化内容
+                    if (newContent.slides.length > 1) {
+                        newContent.slides = newContent.slides.slice(0, Math.max(1, newContent.slides.length - 1));
+                        if (newContent.slides[0].content.length > 200) {
+                            newContent.slides[0].content = newContent.slides[0].content.substring(0, 200) + "...<br><em>（内容已根据要求简化）</em>";
+                        }
+                    }
+                    break;
+
+                case 'layout':
+                    // 修改布局
+                    newContent.slides.forEach(slide => {
+                        slide.content = `<div style="text-align: left; line-height: 1.8; background: #f8fafc; padding: 15px; border-radius: 6px;">${slide.content.replace(/\n/g, '<br>')}</div>`;
+                    });
+                    break;
+
+                case 'visual':
+                    // 添加视觉元素
+                    if (newContent.slides.length > 1) {
+                        newContent.slides[1].content += `<br><br><div style="text-align: center; padding: 15px; background: #f0f9ff; border-radius: 8px; margin: 15px 0; border: 1px solid #bae6fd;"><i class="fas fa-chart-line" style="font-size: 2rem; color: #3b82f6; margin-bottom: 10px; display: block;"></i><strong>📊 视觉元素：</strong><br>根据您的要求："${modification}"，我们添加了可视化内容。</div>`;
+                    }
+                    break;
+
+                case 'removal':
+                    // 标记需要移除的内容（实际实现可能需要更复杂的逻辑）
+                    newContent.slides.forEach(slide => {
+                        if (slide.content.includes(modification.replace('删除', '').replace('移除', '').replace('去掉', '').trim())) {
+                            slide.content = slide.content.replace(new RegExp(modification.replace('删除', '').replace('移除', '').replace('去掉', '').trim(), 'gi'),
+                                '<span style="background: yellow; text-decoration: line-through;">[已标记删除的内容]</span>');
+                        }
+                    });
+                    break;
+
+                default:
+                    // 通用处理
+                    if (newContent.slides.length > 0) {
+                        newContent.slides[0].content += `<br><br><div style="background: #d1fae5; padding: 12px; border-radius: 6px; border-left: 4px solid #10b981;"><strong>✅ 处理完成：</strong><br>已根据您的意见："${modification}"进行相应处理。</div>`;
+                    }
+            }
+
+            return newContent;
+        }
+
+
+        function resetToOriginal() {
+            currentContent = JSON.parse(JSON.stringify(originalContent));
+            iterationCount = 0;
+            optimizationHistory = [{
+                modification: "重置为原始版本",
+                timestamp: new Date().toISOString()
+            }];
+
+            updateOptimizerPreview();
+            updateStats();
+            showNotification('已重置为原始版本', 'success');
+        }
+
+
+        function quickOptimization(type) {
+            let suggestion = "";
+            switch(type) {
+                case 'add_examples':
+                    suggestion = "增加更多典型例题和解题步骤";
+                    break;
+                case 'simplify':
+                    suggestion = "简化表述，突出重点概念";
+                    break;
+            }
+
+            document.getElementById('modificationInput').value = suggestion;
+            processModification();
+        }
+
+        function switchOptimizerTab(tabName) {
+            // 隐藏所有标签内容
+            document.querySelectorAll('#modifyTab, #generateTab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // 移除所有标签按钮的激活状态
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+
+            // 激活选定的标签
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // 微调功能相关变量
+        let adjustableElements = [];
+        let selectedElement = null;
+        let isDragging = false;
+        let isResizing = false;
+        let dragStartX, dragStartY;
+        let elementStartX, elementStartY;
+        let isLocked = false;
+
+        // 操作历史和撤销/重做
+        let operationHistory = [];
+        let historyIndex = -1;
+        const MAX_HISTORY = 50;
+
+        // 性能监控
+        let startTime = 0;
+        let frameCount = 0;
+        let lastFpsUpdate = 0;
+
+        // RAG知识库相关变量
+        let excelDataIndex = {};
+        let semanticVectors = {};
+
+        // 初始化微调功能
+        function initAdjustmentFeatures() {
+            // 绑定键盘事件
+            document.addEventListener('keydown', handleKeyDown);
+
+            // 绑定微调控制面板事件
+            bindAdjustmentControls();
+
+            // 绑定工具栏事件
+            bindToolbarEvents();
+        }
+
+        // 绑定键盘事件
+        function handleKeyDown(e) {
+            if (!selectedElement || isLocked) return;
+
+            const step = e.shiftKey ? 10 : 1; // Shift键加速移动
+
+            switch(e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    moveElement(selectedElement, 0, -step);
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    moveElement(selectedElement, 0, step);
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    moveElement(selectedElement, -step, 0);
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    moveElement(selectedElement, step, 0);
+                    break;
+                case 'z':
+                case 'Z':
+                    if (e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
+                        undoOperation();
+                    }
+                    break;
+                case 'y':
+                case 'Y':
+                    if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
+                        e.preventDefault();
+                        redoOperation();
+                    }
+                    break;
+            }
+        }
+
+        // 绑定调整控制
+        function bindAdjustmentControls() {
+            const controls = ['xPosControl', 'yPosControl', 'widthControl', 'heightControl', 'rotationControl', 'opacityControl'];
+
+            controls.forEach(id => {
+                const control = document.getElementById(id);
+                if (control) {
+                    control.addEventListener('input', updateElementFromControls);
+                    control.addEventListener('change', () => recordOperation(selectedElement));
+                }
+            });
+        }
+
+        // 绑定工具栏事件
+        function bindToolbarEvents() {
+            document.getElementById('undoBtn').addEventListener('click', undoOperation);
+            document.getElementById('redoBtn').addEventListener('click', redoOperation);
+            document.getElementById('lockBtn').addEventListener('click', toggleLock);
+            document.getElementById('resetBtn').addEventListener('click', resetElement);
+        }
+
+        // 更新元素从控制面板
+        function updateElementFromControls() {
+            if (!selectedElement) return;
+
+            const x = parseInt(document.getElementById('xPosControl').value);
+            const y = parseInt(document.getElementById('yPosControl').value);
+            const width = parseInt(document.getElementById('widthControl').value);
+            const height = parseInt(document.getElementById('heightControl').value);
+            const rotation = parseInt(document.getElementById('rotationControl').value);
+            const opacity = parseInt(document.getElementById('opacityControl').value) / 100;
+
+            selectedElement.style.left = x + 'px';
+            selectedElement.style.top = y + 'px';
+            selectedElement.style.width = width + '%';
+            selectedElement.style.height = height + '%';
+            selectedElement.style.transform = `rotate(${rotation}deg)`;
+            selectedElement.style.opacity = opacity;
+
+            updateControlValues();
+        }
+
+        // 更新控制面板值
+        function updateControlValues() {
+            if (!selectedElement) return;
+
+            const rect = selectedElement.getBoundingClientRect();
+            const containerRect = document.getElementById('previewContent').getBoundingClientRect();
+
+            // 相对于容器的位置
+            const x = parseInt(selectedElement.style.left) || 0;
+            const y = parseInt(selectedElement.style.top) || 0;
+
+            document.getElementById('xPosValue').textContent = x;
+            document.getElementById('yPosValue').textContent = y;
+            document.getElementById('xPosControl').value = x;
+            document.getElementById('yPosControl').value = y;
+
+            // 宽高百分比
+            const widthPercent = Math.round((selectedElement.offsetWidth / containerRect.width) * 100);
+            const heightPercent = Math.round((selectedElement.offsetHeight / containerRect.height) * 100);
+
+            document.getElementById('widthValue').textContent = widthPercent;
+            document.getElementById('heightValue').textContent = heightPercent;
+            document.getElementById('widthControl').value = widthPercent;
+            document.getElementById('heightControl').value = heightPercent;
+
+            // 旋转角度
+            const transform = selectedElement.style.transform || '';
+            const rotationMatch = transform.match(/rotate\((\d+)deg\)/);
+            const rotation = rotationMatch ? parseInt(rotationMatch[1]) : 0;
+
+            document.getElementById('rotationValue').textContent = rotation;
+            document.getElementById('rotationControl').value = rotation;
+
+            // 透明度
+            const opacity = Math.round(((selectedElement.style.opacity || 1) * 100));
+            document.getElementById('opacityValue').textContent = opacity;
+            document.getElementById('opacityControl').value = opacity;
+        }
+
+        // 移动元素
+        function moveElement(element, dx, dy) {
+            const currentX = parseInt(element.style.left) || 0;
+            const currentY = parseInt(element.style.top) || 0;
+
+            element.style.left = (currentX + dx) + 'px';
+            element.style.top = (currentY + dy) + 'px';
+
+            updateControlValues();
+            saveAdjustmentToStorage();
+        }
+
+        // 选择元素
+        function selectElement(element) {
+            // 取消之前的选择
+            if (selectedElement) {
+                selectedElement.classList.remove('selected');
+            }
+
+            selectedElement = element;
+            element.classList.add('selected');
+
+            // 显示调整面板
+            document.getElementById('adjustmentControls').classList.add('active');
+            document.getElementById('adjustmentToolbar').classList.add('active');
+            document.getElementById('performanceMonitor').classList.add('active');
+
+            updateControlValues();
+        }
+
+        // 添加可调整元素
+        function addAdjustableElement(content) {
+            const element = document.createElement('div');
+            element.className = 'adjustable-element';
+            element.innerHTML = content;
+            element.style.position = 'absolute';
+            element.style.left = '50px';
+            element.style.top = '50px';
+            element.style.width = '300px';
+            element.style.height = '200px';
+            element.style.border = '1px solid #ccc';
+            element.style.background = 'white';
+            element.style.padding = '10px';
+            element.style.borderRadius = '5px';
+
+            // 绑定点击事件
+            element.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectElement(element);
+            });
+
+            // 绑定拖拽事件
+            element.addEventListener('mousedown', startDrag);
+
+            document.getElementById('previewContent').appendChild(element);
+            adjustableElements.push(element);
+
+            // 自动选择新添加的元素
+            selectElement(element);
+
+            return element;
+        }
+
+        // 开始拖拽
+        function startDrag(e) {
+            if (isLocked || e.target.classList.contains('control-point')) return;
+
+            e.preventDefault();
+            isDragging = true;
+
+            selectedElement = e.currentTarget;
+            selectElement(selectedElement);
+
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            elementStartX = parseInt(selectedElement.style.left) || 0;
+            elementStartY = parseInt(selectedElement.style.top) || 0;
+
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDrag);
+
+            startTime = performance.now();
+        }
+
+        // 执行拖拽
+        function doDrag(e) {
+            if (!isDragging || !selectedElement) return;
+
+            const dx = e.clientX - dragStartX;
+            const dy = e.clientY - dragStartY;
+
+            selectedElement.style.left = (elementStartX + dx) + 'px';
+            selectedElement.style.top = (elementStartY + dy) + 'px';
+
+            updateControlValues();
+        }
+
+        // 停止拖拽
+        function stopDrag() {
+            if (!isDragging) return;
+
+            isDragging = false;
+
+            // 记录操作
+            recordOperation(selectedElement);
+
+            // 计算响应时间
+            const responseTime = performance.now() - startTime;
+            document.getElementById('responseTime').textContent = Math.round(responseTime);
+
+            document.removeEventListener('mousemove', doDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        // 切换锁定状态
+        function toggleLock() {
+            isLocked = !isLocked;
+            const btn = document.getElementById('lockBtn');
+            btn.textContent = isLocked ? '解锁' : '锁定';
+            btn.style.background = isLocked ? '#ef4444' : 'var(--primary)';
+        }
+
+        // 重置元素
+        function resetElement() {
+            if (!selectedElement) return;
+
+            selectedElement.style.left = '50px';
+            selectedElement.style.top = '50px';
+            selectedElement.style.width = '300px';
+            selectedElement.style.height = '200px';
+            selectedElement.style.transform = 'rotate(0deg)';
+            selectedElement.style.opacity = '1';
+
+            updateControlValues();
+            recordOperation(selectedElement);
+        }
+
+        // 记录操作用于撤销/重做
+        function recordOperation(element) {
+            if (!element) return;
+
+            // 获取元素当前状态
+            const state = {
+                id: element.dataset.id || Math.random().toString(36).substring(2, 9),
+                left: element.style.left,
+                top: element.style.top,
+                width: element.style.width,
+                height: element.style.height,
+                transform: element.style.transform,
+                opacity: element.style.opacity
+            };
+
+            // 如果当前位置不是历史记录的末尾，截断后续记录
+            if (historyIndex < operationHistory.length - 1) {
+                operationHistory = operationHistory.slice(0, historyIndex + 1);
+            }
+
+            operationHistory.push(state);
+
+            // 限制历史记录大小
+            if (operationHistory.length > MAX_HISTORY) {
+                operationHistory.shift();
+            }
+
+            historyIndex = operationHistory.length - 1;
+
+            // 保存到本地存储
+            saveAdjustmentToStorage();
+        }
+
+        // 撤销操作
+        function undoOperation() {
+            if (historyIndex <= 0 || !selectedElement) return;
+
+            historyIndex--;
+            const prevState = operationHistory[historyIndex];
+
+            if (prevState) {
+                selectedElement.style.left = prevState.left;
+                selectedElement.style.top = prevState.top;
+                selectedElement.style.width = prevState.width;
+                selectedElement.style.height = prevState.height;
+                selectedElement.style.transform = prevState.transform;
+                selectedElement.style.opacity = prevState.opacity;
+
+                updateControlValues();
+            }
+        }
+
+        // 重做操作
+        function redoOperation() {
+            if (historyIndex >= operationHistory.length - 1 || !selectedElement) return;
+
+            historyIndex++;
+            const nextState = operationHistory[historyIndex];
+
+            if (nextState) {
+                selectedElement.style.left = nextState.left;
+                selectedElement.style.top = nextState.top;
+                selectedElement.style.width = nextState.width;
+                selectedElement.style.height = nextState.height;
+                selectedElement.style.transform = nextState.transform;
+                selectedElement.style.opacity = nextState.opacity;
+
+                updateControlValues();
+            }
+        }
+
+        // 保存调整到本地存储
+        function saveAdjustmentToStorage() {
+            const adjustments = adjustableElements.map(el => ({
+                id: el.dataset.id,
+                left: el.style.left,
+                top: el.style.top,
+                width: el.style.width,
+                height: el.style.height,
+                transform: el.style.transform,
+                opacity: el.style.opacity
+            }));
+
+            localStorage.setItem('elementAdjustments', JSON.stringify(adjustments));
+        }
+
+        // 从本地存储加载调整
+        function loadAdjustmentsFromStorage() {
+            const saved = localStorage.getItem('elementAdjustments');
+            if (saved) {
+                const adjustments = JSON.parse(saved);
+                // 重新应用保存的调整
+                // 这将在加载元素时应用
+            }
+        }
+
+        // RAG知识库优化算法
+        function initRAGSystem() {
+            // 初始化Excel数据索引
+            setupExcelDataIndex();
+
+            // 初始化语义向量
+            initializeSemanticVectors();
+
+            console.log("RAG知识库系统已初始化");
+        }
+
+        // 设置Excel数据索引
+        function setupExcelDataIndex() {
+            // 模拟Excel数据结构
+            excelDataIndex = {
+                fields: {
+                    'title': { weight: 1.2, searchable: true },
+                    'content': { weight: 1.0, searchable: true },
+                    'keywords': { weight: 1.5, searchable: true },
+                    'author': { weight: 0.8, searchable: true },
+                    'date': { weight: 0.5, searchable: true }
+                },
+                indexes: {
+                    title: {},
+                    content: {},
+                    keywords: {}
+                }
+            };
+
+            console.log("Excel数据字段索引已建立");
+        }
+
+        // 初始化语义向量
+        function initializeSemanticVectors() {
+            // 模拟语义向量数据结构
+            semanticVectors = {
+                dimensions: 384, // 使用较小的维度以提高性能
+                entries: [],
+                similarityThreshold: 0.7
+            };
+
+            console.log("语义向量索引已建立");
+        }
+
+        // 执行RAG检索
+        function performRAGSearch(query) {
+            console.time('RAG Search Time');
+
+            // 1. 字段级索引检索
+            const fieldResults = searchByFieldIndex(query);
+
+            // 2. 语义向量检索
+            const semanticResults = searchBySemanticVectors(query);
+
+            // 3. 合并结果并排序
+            const combinedResults = combineAndRankResults(fieldResults, semanticResults, query);
+
+            console.timeEnd('RAG Search Time');
+            console.log(`检索到 ${combinedResults.length} 个结果`);
+
+            return combinedResults;
+        }
+
+        // 按字段索引搜索
+        function searchByFieldIndex(query) {
+            const results = [];
+            const queryLower = query.toLowerCase();
+
+            // 遍历所有字段索引
+            for (const fieldName in excelDataIndex.indexes) {
+                const fieldIndex = excelDataIndex.indexes[fieldName];
+                const fieldWeight = excelDataIndex.fields[fieldName].weight || 1.0;
+
+                // 在字段索引中搜索查询词
+                for (const key in fieldIndex) {
+                    if (key.toLowerCase().includes(queryLower)) {
+                        const entries = fieldIndex[key];
+                        for (const entry of entries) {
+                            results.push({
+                                ...entry,
+                                score: calculateFieldScore(entry, query, fieldName) * fieldWeight,
+                                method: 'field_index'
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 排序结果
+            results.sort((a, b) => b.score - a.score);
+            return results;
+        }
+
+        // 计算字段分数
+        function calculateFieldScore(entry, query, fieldName) {
+            const fieldValue = entry[fieldName] ? entry[fieldName].toLowerCase() : '';
+            const queryLower = query.toLowerCase();
+
+            // 精确匹配
+            if (fieldValue === queryLower) return 1.0;
+
+            // 包含匹配
+            if (fieldValue.includes(queryLower)) {
+                return 0.8;
+            }
+
+            // 单词匹配
+            const words = queryLower.split(/\s+/);
+            let matches = 0;
+            for (const word of words) {
+                if (fieldValue.includes(word)) matches++;
+            }
+
+            return matches / words.length * 0.6;
+        }
+
+        // 按语义向量搜索
+        function searchBySemanticVectors(query) {
+            // 模拟语义相似度计算
+            const results = [];
+
+            // 在真实实现中，这里会使用向量相似度计算
+            // 比如余弦相似度或欧氏距离
+            for (const entry of semanticVectors.entries) {
+                // 模拟相似度计算
+                const similarity = calculateSemanticSimilarity(query, entry.text || '');
+
+                if (similarity > semanticVectors.similarityThreshold) {
+                    results.push({
+                        ...entry,
+                        score: similarity,
+                        method: 'semantic_vector'
+                    });
+                }
+            }
+
+            results.sort((a, b) => b.score - a.score);
+            return results;
+        }
+
+        // 计算语义相似度
+        function calculateSemanticSimilarity(text1, text2) {
+            // 简化的相似度计算（实际实现中应使用更复杂的向量化方法）
+            const t1 = text1.toLowerCase().replace(/[^\w\s]/g, ' ');
+            const t2 = text2.toLowerCase().replace(/[^\w\s]/g, ' ');
+
+            const words1 = t1.split(/\s+/).filter(w => w.length > 0);
+            const words2 = t2.split(/\s+/).filter(w => w.length > 0);
+
+            const commonWords = words1.filter(word => words2.includes(word));
+            const totalWords = [...new Set([...words1, ...words2])];
+
+            return totalWords.length > 0 ? commonWords.length / totalWords.length : 0;
+        }
+
+        // 合并并排名结果
+        function combineAndRankResults(fieldResults, semanticResults, query) {
+            const allResults = [...fieldResults, ...semanticResults];
+            const uniqueResults = new Map();
+
+            // 合并相同ID的结果并计算综合分数
+            for (const result of allResults) {
+                const id = result.id || result._id || JSON.stringify(result).substring(0, 10);
+
+                if (uniqueResults.has(id)) {
+                    // 如果已存在，则合并分数
+                    const existing = uniqueResults.get(id);
+                    existing.totalScore = (existing.totalScore || existing.score) + result.score;
+                    existing.methods = existing.methods || [existing.method];
+                    existing.methods.push(result.method);
+                } else {
+                    result.totalScore = result.score;
+                    result.methods = [result.method];
+                    uniqueResults.set(id, result);
+                }
+            }
+
+            // 转换为数组并按总分排序
+            const rankedResults = Array.from(uniqueResults.values())
+                .map(item => ({ ...item, score: item.totalScore }))
+                .sort((a, b) => b.score - a.score);
+
+            return rankedResults;
+        }
+
+        // 模糊匹配和同义词扩展
+        function expandQueryWithSynonyms(query) {
+            // 定义简单的同义词映射
+            const synonyms = {
+                '优化': ['改进', '提升', '完善', '增强'],
+                '算法': ['方法', '技术', '程序', '计算方法'],
+                '数据': ['信息', '数值', '资料', '记录'],
+                '模型': ['框架', '体系', '结构', '范式'],
+                '学习': ['训练', '研究', '掌握', '习得']
+            };
+
+            let expandedQueries = [query];
+
+            // 为查询中的每个词寻找同义词
+            for (const [word, syns] of Object.entries(synonyms)) {
+                if (query.includes(word)) {
+                    for (const synonym of syns) {
+                        const newQuery = query.replace(new RegExp(word, 'g'), synonym);
+                        expandedQueries.push(newQuery);
+                    }
+                }
+            }
+
+            return expandedQueries;
+        }
+
+        // 用户行为反馈优化
+        function updateUserFeedback(item, interactionType) {
+            // 记录用户交互以优化未来检索
+            const feedbackKey = `feedback_${item.id}`;
+            let feedback = JSON.parse(localStorage.getItem(feedbackKey) || '{"count": 0, "positive": 0, "negative": 0}');
+
+            feedback.count++;
+            if (interactionType === 'click' || interactionType === 'select') {
+                feedback.positive++;
+            } else if (interactionType === 'skip' || interactionType === 'ignore') {
+                feedback.negative++;
+            }
+
+            localStorage.setItem(feedbackKey, JSON.stringify(feedback));
+        }
+
+        // 应用用户反馈权重
+        function applyUserFeedbackWeights(results) {
+            return results.map(result => {
+                const feedbackKey = `feedback_${result.id}`;
+                const feedback = JSON.parse(localStorage.getItem(feedbackKey) || '{"count": 0, "positive": 0, "negative": 0}');
+
+                if (feedback.count > 0) {
+                    const positiveRatio = feedback.positive / feedback.count;
+                    const negativeRatio = feedback.negative / feedback.count;
+
+                    // 根据用户反馈调整分数
+                    result.adjustedScore = result.score * (1 + positiveRatio - negativeRatio);
+                } else {
+                    result.adjustedScore = result.score;
+                }
+
+                return result;
+            }).sort((a, b) => (b.adjustedScore || b.score) - (a.adjustedScore || a.score));
+        }
+
+        // 性能监控
+        function startPerformanceMonitoring() {
+            lastFpsUpdate = performance.now();
+            frameCount = 0;
+
+            requestAnimationFrame(monitorFrameRate);
+        }
+
+        function monitorFrameRate() {
+            frameCount++;
+            const now = performance.now();
+
+            if (now - lastFpsUpdate >= 1000) {
+                const fps = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+                document.getElementById('frameRate').textContent = fps;
+
+                frameCount = 0;
+                lastFpsUpdate = now;
+            }
+
+            requestAnimationFrame(monitorFrameRate);
+        }
+
+        // PPT幻灯片导航功能
+        let currentSlideIndex = 0;
+        let totalSlides = 0;
+
+        function goToSlide(index) {
+            const slides = document.querySelectorAll('.slide');
+            const thumbnails = document.querySelectorAll('.thumbnail-item');
+
+            if (index < 0 || index >= slides.length) return;
+
+            // 隐藏所有幻灯片
+            slides.forEach(slide => slide.classList.remove('active', 'prev'));
+
+            // 显示目标幻灯片
+            slides[index].classList.add('active');
+
+            // 更新缩略图状态
+            thumbnails.forEach(thumb => thumb.classList.remove('active'));
+            thumbnails[index].classList.add('active');
+
+            // 更新输入框值
+            document.getElementById('slideInput').value = index + 1;
+
+            currentSlideIndex = index;
+        }
+
+        function nextSlide() {
+            const slides = document.querySelectorAll('.slide');
+            if (currentSlideIndex < slides.length - 1) {
+                goToSlide(currentSlideIndex + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlideIndex > 0) {
+                goToSlide(currentSlideIndex - 1);
+            }
+        }
+
+        function jumpToSlide() {
+            const input = document.getElementById('slideInput');
+            const targetIndex = parseInt(input.value) - 1;
+            goToSlide(targetIndex);
+        }
+
+        function handlePresentationKeys(e) {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            }
+        }
+
+        // 提取并显示PPT内容的函数
+        function extractAndDisplayPptContent(fileId, fileName, fileContent) {
+            // 获取预览容器
+            const container = document.getElementById('local-ppt-preview-container');
+            const placeholder = document.getElementById('ppt-placeholder');
+
+            if (container && placeholder) {
+                // 显示内容容器，隐藏占位符
+                container.style.display = 'block';
+                placeholder.style.display = 'none';
+
+                // 因为浏览器环境限制，我们无法直接解析PPT二进制文件
+                // 但我们可以显示一些基本信息，并提供解析建议
+
+                // 解析Base64内容的基本信息
+                const base64Data = fileContent.split(',')[1]; // 移除data:部分
+                const fileInfo = {
+                    name: fileName,
+                    size: fileStore[fileId]?.size || '未知',
+                    mimeType: fileContent.split(';')[0].split(':')[1] || '未知'
+                };
+
+                let contentDisplay = `
+                    <div class="file-info">
+                        <h4>文件信息</h4>
+                        <p><strong>名称:</strong> ${fileInfo.name}</p>
+                        <p><strong>大小:</strong> ${formatFileSize(fileInfo.size)}</p>
+                        <p><strong>类型:</strong> ${fileInfo.mimeType}</p>
+                        <hr>
+                        <h4>处理说明</h4>
+                        <p>由于浏览器限制，无法直接解析PPT二进制内容。</p>
+                        <p>推荐使用以下方法之一查看内容：</p>
+                        <ol>
+                            <li>下载文件并在本地PPT软件中打开</li>
+                            <li>上传到云端办公套件（如WPS云文档、OneDrive、Google Drive等）在线查看</li>
+                            <li>转换为PDF格式后再进行预览</li>
+                        </ol>
+                    </div>
+
+                    <div class="ppt-actions" style="margin-top: 20px;">
+                        <button class="btn btn-primary" onclick="downloadFile('${fileId}')">下载PPT文件</button>
+                        <button class="btn btn-secondary" onclick="convertPptToPdf('${fileId}')">转换为PDF（需安装插件）</button>
+                    </div>
+                `;
+
+                document.getElementById('ppt-content-display').innerHTML = contentDisplay;
+
+                // 发送通知
+                showNotification('PPT文件分析完成', 'info');
+            }
+        }
+
+        // 转换PPT到PDF的模拟函数（实际需要服务端支持）
+        function convertPptToPdf(fileId) {
+            showNotification('PDF转换需要服务端支持，当前仅支持本地预览', 'warning');
+        }
+
+        // PDF/DOCX页面导航功能
+        let currentPageIndex = 0;
+        let totalPages = 0;
+
+        function goToPage(index) {
+            const pages = document.querySelectorAll('.pdf-page, .docx-page');
+            if (index < 0 || index >= pages.length) return;
+
+            // 隐藏所有页面
+            pages.forEach(page => page.classList.remove('active'));
+
+            // 显示目标页面
+            pages[index].classList.add('active');
+
+            // 更新输入框值
+            document.getElementById('pageInput').value = index + 1;
+
+            currentPageIndex = index;
+        }
+
+        function nextPage() {
+            const pages = document.querySelectorAll('.pdf-page, .docx-page');
+            if (currentPageIndex < pages.length - 1) {
+                goToPage(currentPageIndex + 1);
+            }
+        }
+
+        function prevPage() {
+            if (currentPageIndex > 0) {
+                goToPage(currentPageIndex - 1);
+            }
+        }
+
+        function jumpToPage() {
+            const input = document.getElementById('pageInput');
+            const targetIndex = parseInt(input.value) - 1;
+            goToPage(targetIndex);
+        }
+
+        function updateScrollProgress() {
+            const container = document.getElementById('virtualScrollContainer');
+            if (!container) return;
+
+            const scrollPercentage = (container.scrollTop / (container.scrollHeight - container.clientHeight)) * 100;
+            const progressBar = document.getElementById('scrollProgressBar');
+            if (progressBar) {
+                progressBar.style.width = Math.min(scrollPercentage, 100) + '%';
+            }
+        }
+
+        function handleWheelEvent(e) {
+            // 用于支持滚轮翻页
+            const container = document.getElementById('virtualScrollContainer');
+            if (!container) return;
+
+            // 计算滚动一页的像素数
+            const pageHeight = container.clientHeight;
+
+            if (e.deltaY > 0 && container.scrollTop + container.clientHeight >= container.scrollHeight - 5) {
+                // 向下滚动到底部，切换到下一页
+                nextPage();
+                e.preventDefault();
+            } else if (e.deltaY < 0 && container.scrollTop <= 5) {
+                // 向上滚动到顶部，切换到上一页
+                prevPage();
+                e.preventDefault();
+            }
+        }
+
+        function loadPresentationEditor(presentation) {
+            const previewContent = document.getElementById('previewContent');
+
+            // 渲染幻灯片编辑器界面
+            let editorHtml = `
+                <div class="slide-editor">
+                    <div class="slide-editor-header">
+                        <h3><i class="fas fa-presentation-screen"></i> 幻灯片编辑器</h3>
+                        <div>
+                            <button class="btn btn-sm btn-success" onclick="saveCurrentPresentation()">
+                                <i class="fas fa-save"></i> 保存
+                            </button>
+                            <button class="btn btn-sm" onclick="addSlide()">
+                                <i class="fas fa-plus"></i> 添加幻灯片
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="slide-preview-display" id="slidePreview">
+                        <!-- 幻灯片预览区域 -->
+                        <div class="slide-container">
+                            <div class="slide-nav slide-prev" onclick="prevSlide()">&#8249;</div>
+                            <div class="slide-nav slide-next" onclick="nextSlide()">&#8250;</div>
+
+                            ${presentation.presentationData.slides.map((slide, index) => `
+                                <div class="slide ${index === 0 ? 'active' : ''}" id="slide-${index}">
+                                    <h3>${slide.title || `幻灯片 ${index + 1}`}</h3>
+                                    <div>${slide.content || '点击编辑内容'}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- 缩略图导航 -->
+                        <div class="slide-thumbnails">
+                            ${presentation.presentationData.slides.map((slide, index) => `
+                                <div class="thumbnail-item ${index === 0 ? 'active' : ''}" onclick="goToSlide(${index})">
+                                    <div>幻灯片 ${index + 1}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- 页码导航 -->
+                        <div class="page-navigation">
+                            <button class="btn btn-sm" onclick="prevSlide()">上一页</button>
+                            <input type="number" id="slideInput" class="page-input" min="1" max="${presentation.presentationData.slides.length}" value="1" onchange="jumpToSlide()">
+                            <span class="page-counter">/${presentation.presentationData.slides.length}</span>
+                            <button class="btn btn-sm" onclick="nextSlide()">下一页</button>
+                        </div>
+                    </div>
+
+                    <!-- 幻灯片编辑区域 -->
+                    <div class="slide-editor-content" id="slideEditorContent" style="margin-top: 20px; display: none;">
+                        <input type="text" class="slide-title-edit" id="slideTitleEdit" placeholder="幻灯片标题">
+                        <textarea class="slide-content-edit" id="slideContentEdit" placeholder="幻灯片内容"></textarea>
+                        <div style="display: flex; gap: 10px; margin-top: 10px;">
+                            <button class="btn btn-sm btn-success" onclick="updateSlideContent()">保存修改</button>
+                            <button class="btn btn-sm" onclick="cancelSlideEdit()">取消</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            previewContent.innerHTML = editorHtml;
+
+            // 设置当前演示文稿
+            currentPresentation = presentation;
+            totalSlides = presentation.presentationData.slides.length;
+        }
+
+        // 当前演示文稿对象
+        let currentPresentation = null;
+
+        // 添加新幻灯片
+        function addSlide() {
+            if (!currentPresentation) return;
+
+            const newSlide = {
+                id: 'slide_' + Date.now(),
+                title: '新幻灯片',
+                content: '在此处添加内容...'
+            };
+
+            currentPresentation.presentationData.slides.push(newSlide);
+
+            // 重新加载编辑器
+            loadPresentationEditor(currentPresentation);
+            showNotification('幻灯片已添加', 'success');
+        }
+
+        // 保存当前演示文稿
+        function saveCurrentPresentation() {
+            if (!currentPresentation) {
+                showNotification('没有活动的演示文稿', 'error');
+                return;
+            }
+
+            // 更新文件存储中的演示文稿
+            fileStore[currentPresentation.id] = currentPresentation;
+

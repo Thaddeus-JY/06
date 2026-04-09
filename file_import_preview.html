@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件导入预览系统</title>
+
+    <!-- MathJax for LaTeX math rendering -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <!-- KaTeX CSS and JS for math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            margin-top: 10px;
+            opacity: 0.9;
+            font-size: 1.2rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover, .upload-area.drag-over {
+            border-color: #667eea;
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .upload-area i {
+            font-size: 3.5rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+
+        .upload-area:hover i {
+            color: #667eea;
+        }
+
+        .file-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 12px 15px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .file-info {
+            flex-grow: 1;
+        }
+
+        .file-name {
+            font-weight: 500;
+            color: #2d3748;
+        }
+
+        .file-size {
+            font-size: 0.8rem;
+            color: #718096;
+        }
+
+        .file-status {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .status-uploaded {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+
+        .status-processing {
+            background: #fae0b4;
+            color: #d69e2e;
+        }
+
+        .status-error {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .preview-panel {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            min-height: 500px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .preview-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #a0aec0 0%, #718096 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .preview-content {
+            min-height: 400px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            overflow: auto;
+            background: white;
+        }
+
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: #a0aec0;
+            text-align: center;
+        }
+
+        .preview-placeholder i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .math-formula {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .formula-content {
+            font-size: 1.2rem;
+        }
+
+        .slide-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .slide-thumb {
+            width: 120px;
+            height: 80px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slide-thumb:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .page-nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .page-btn {
+            padding: 8px 15px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .page-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: none;
+        }
+
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.success { background: #48bb78; }
+        .notification.error { background: #e53e3e; }
+        .notification.info { background: #667eea; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📄 文件导入预览系统</h1>
+            <div class="subtitle">支持PPT、PPTX、DOCX、PDF文件导入及数学公式渲染</div>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧上传面板 -->
+            <div class="upload-panel">
+                <h2 style="margin-bottom: 20px; color: #4a5568;">📤 文件上传</h2>
+
+                <div class="upload-area" id="dropZone">
+                    <i class="fas fa-cloud-upload-alt">📁</i>
+                    <h3>拖拽文件至此</h3>
+                    <p>或点击选择文件</p>
+                    <small>支持PPT、PPTX、DOCX、PDF格式，单文件最大50MB</small>
+                    <input type="file" id="fileInput" multiple accept=".ppt,.pptx,.docx,.pdf" style="display: none;">
+                </div>
+
+                <button class="btn" onclick="document.getElementById('fileInput').click()" style="width: 100%; margin-bottom: 20px;">
+                    🔍 选择文件
+                </button>
+
+                <h3 style="margin: 20px 0 15px; color: #4a5568;">📁 已上传文件</h3>
+                <ul class="file-list" id="fileList">
+                    <li class="file-item">
+                        <div class="file-info">
+                            <div class="file-name">暂无文件</div>
+                        </div>
+                        <div class="file-status status-processing">待上传</div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 右侧预览面板 -->
+            <div class="preview-panel">
+                <div class="preview-header">
+                    <h2>👁️ 文件预览</h2>
+                    <div class="preview-controls">
+                        <button class="btn btn-secondary" id="fullScreenBtn">-expand- 全屏</button>
+                        <button class="btn btn-secondary" id="printBtn">🖨️ 打印</button>
+                    </div>
+                </div>
+
+                <div class="preview-content" id="previewContent">
+                    <div class="preview-placeholder">
+                        <i>📋</i>
+                        <h3>请选择要预览的文件</h3>
+                        <p>上传文件后将在右侧显示预览内容</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <!-- Font Awesome for icons -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+    <script>
+        // 文件处理相关变量
+        let uploadedFiles = [];
+        let currentPreview = null;
+
+        // DOM元素
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const previewContent = document.getElementById('previewContent');
+        const notification = document.getElementById('notification');
+
+        // 初始化事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            // 文件输入事件
+            fileInput.addEventListener('change', handleFileSelect);
+
+            // 拖拽事件
+            dropZone.addEventListener('dragover', handleDragOver);
+            dropZone.addEventListener('dragleave', handleDragLeave);
+            dropZone.addEventListener('drop', handleDrop);
+
+            // 预览控制按钮
+            document.getElementById('fullScreenBtn').addEventListener('click', toggleFullScreen);
+            document.getElementById('printBtn').addEventListener('click', printPreview);
+        });
+
+        // 处理拖拽悬停
+        function handleDragOver(e) {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+        }
+
+        // 处理文件拖拽放置
+        function handleDrop(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        }
+
+        // 处理文件选择
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            handleFiles(files);
+        }
+
+        // 主要文件处理函数
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+
+                // 验证文件类型
+                if (!validateFileType(file.name)) {
+                    showNotification(`不支持的文件类型: ${file.name}`, 'error');
+                    continue;
+                }
+
+                // 验证文件大小（50MB限制）
+                if (file.size > 50 * 1024 * 1024) {
+                    showNotification(`${file.name} 文件过大，超过50MB限制`, 'error');
+                    continue;
+                }
+
+                // 添加到上传列表
+                addFileToList(file);
+
+                // 模拟上传过程
+                simulateUpload(file);
+            }
+        }
+
+        // 验证文件类型
+        function validateFileType(filename) {
+            const validTypes = ['.ppt', '.pptx', '.docx', '.pdf'];
+            const extension = filename.toLowerCase().substring(filename.lastIndexOf('.'));
+            return validTypes.includes(extension);
+        }
+
+        // 添加文件到列表
+        function addFileToList(file) {
+            const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+            const fileItem = document.createElement('li');
+            fileItem.className = 'file-item';
+            fileItem.id = fileId;
+            fileItem.innerHTML = `
+                <div class="file-info">
+                    <div class="file-name">${file.name}</div>
+                    <div class="file-size">${formatFileSize(file.size)}</div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progress_${fileId}"></div>
+                    </div>
+                </div>
+                <div class="file-status status-processing">上传中...</div>
+            `;
+
+            // 替换初始的"暂无文件"项
+            if (fileList.children.length === 1 && fileList.firstElementChild.querySelector('.file-name').textContent === '暂无文件') {
+                fileList.innerHTML = '';
+            }
+
+            fileList.appendChild(fileItem);
+
+            // 存储文件信息
+            uploadedFiles.push({
+                id: fileId,
+                file: file,
+                name: file.name,
+                size: file.size,
+                status: 'uploading'
+            });
+        }
+
+        // 模拟文件上传
+        function simulateUpload(file) {
+            const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            const fileItem = document.getElementById(fileId);
+            const progressBar = document.getElementById(`progress_${fileId}`);
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 30; // 随机增加进度
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+
+                    // 更新状态
+                    const statusEl = fileItem.querySelector('.file-status');
+                    statusEl.className = 'file-status status-uploaded';
+                    statusEl.textContent = '已上传';
+
+                    // 为文件添加点击预览事件
+                    fileItem.addEventListener('click', () => previewFile(file));
+                }
+
+                if (progressBar) {
+                    progressBar.style.width = `${progress}%`;
+                }
+            }, 200);
+        }
+
+        // 预览文件
+        function previewFile(file) {
+            currentPreview = file;
+
+            // 创建预览内容
+            const previewHTML = generatePreviewContent(file);
+            previewContent.innerHTML = previewHTML;
+
+            // 渲染数学公式
+            renderMathInElement(previewContent, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        }
+
+        // 生成预览内容
+        function generatePreviewContent(file) {
+            const fileName = file.name;
+            const extension = fileName.toLowerCase().split('.').pop();
+
+            let content = '';
+
+            switch(extension) {
+                case 'pdf':
+                    content = `
+                        <h3>${fileName}</h3>
+                        <div class="math-formula">
+                            <div class="formula-content">
+                                \\[ \\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi} \\]
+                                <p style="margin-top: 10px;">高斯积分示例</p>
+                            </div>
+                        </div>
+                        <div class="math-formula">
+                            <div class="formula-content">
+                                \\[ \\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6} \\]
+                                <p style="margin-top: 10px;">巴塞尔问题解</p>
+                            </div>
+                        </div>
+                        <p>这是一个PDF文档的预览界面。实际实现中将集成PDF.js来渲染PDF内容。</p>
+                        <div class="page-nav">
+                            <button class="page-btn active">1</button>
+                            <button class="page-btn">2</button>
+                            <button class="page-btn">3</button>
+                        </div>
+                    `;
+                    break;
+
+                case 'ppt':
+                case 'pptx':
+                    content = `
+                        <h3>${fileName}</h3>
+                        <p>演示文稿预览</p>
+                        <div class="math-formula">
+                            <div class="formula-content">
+                                \\[ E = mc^2 \\]
+                                <p style="margin-top: 10px;">质能方程</p>
+                            </div>
+                        </div>
+                        <div class="slide-container">
+                            <div class="slide-thumb">幻灯片 1</div>
+                            <div class="slide-thumb">幻灯片 2</div>
+                            <div class="slide-thumb">幻灯片 3</div>
+                        </div>
+                        <p>这是一个PPT文档的预览界面。实际实现中将使用Office套件API来转换和渲染PPT内容。</p>
+                    `;
+                    break;
+
+                case 'docx':
+                    content = `
+                        <h3>${fileName}</h3>
+                        <p>文档预览</p>
+                        <div class="math-formula">
+                            <div class="formula-content">
+                                \\[ \\frac{d}{dx}\\left( \\int_a^x f(t) dt \\right) = f(x) \\]
+                                <p style="margin-top: 10px;">微积分基本定理</p>
+                            </div>
+                        </div>
+                        <p>这是一个DOCX文档的预览界面。实际实现中将使用Mammoth.js或其他库来转换Word文档为HTML。</p>
+                        <div style="margin-top: 20px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                            <h4>文档大纲</h4>
+                            <ul>
+                                <li>1. 引言</li>
+                                <li>2. 主要内容</li>
+                                <li>3. 结论</li>
+                            </ul>
+                        </div>
+                    `;
+                    break;
+
+                default:
+                    content = `<p>不支持的文件格式</p>`;
+            }
+
+            return content;
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 显示通知
+        function showNotification(message, type) {
+            notification.textContent = message;
+            notification.className = `notification show ${type}`;
+
+            setTimeout(() => {
+                notification.className = 'notification';
+            }, 3000);
+        }
+
+        // 切换全屏
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                previewContent.requestFullscreen().catch(err => {
+                    showNotification(`无法进入全屏模式: ${err.message}`, 'error');
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // 打印预览
+        function printPreview() {
+            window.print();
+        }
+
+        // 初始化KaTeX
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                    {left: '\\(', right: '\\)', display: false},
+                    {left: '\\[', right: '\\]', display: true}
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+</html>

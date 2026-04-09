@@ -1,0 +1,16 @@
+ * Tip: There are .env files present. Install python-dotenv to use them.
+Starting Integrated File Import and Iteration Optimization System with detailed logging...
+Access the system at: http://localhost:5001
+ * Serving Flask app 'debug_optimizer_backend'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5001
+ * Running on http://172.18.166.211:5001
+Press CTRL+C to quit
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+127.0.0.1 - - [01/Apr/2026 21:01:00] "POST /upload HTTP/1.1" 400 -
+127.0.0.1 - - [01/Apr/2026 21:01:31] "POST /upload HTTP/1.1" 200 -

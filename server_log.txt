@@ -1,0 +1,12 @@
+ * Tip: There are .env files present. Install python-dotenv to use them.
+Starting Advanced PPT File Parsing and Rendering System...
+Features:
+- Complete slide layout and theme preservation
+- Full embedded image extraction with effects
+- Complete text content rendering with formatting
+- Chart and SmartArt vector rendering
+Access the system at: http://localhost:5001
+ * Serving Flask app 'advanced_ppt_renderer'
+ * Debug mode: on
+Address already in use
+Port 5001 is in use by another program. Either identify and stop that program, or start the server with a different port.

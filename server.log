@@ -1,0 +1,78 @@
+ * Tip: There are .env files present. Install python-dotenv to use them.
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Serving Flask app 'integrated_optimizer_backend'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5001
+ * Running on http://172.18.166.211:5001
+Press CTRL+C to quit
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+127.0.0.1 - - [01/Apr/2026 21:24:56] "GET /upload HTTP/1.1" 405 -
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+127.0.0.1 - - [01/Apr/2026 21:27:48] "POST /upload HTTP/1.1" 200 -
+127.0.0.1 - - [01/Apr/2026 21:27:48] "POST /upload HTTP/1.1" 400 -
+127.0.0.1 - - [01/Apr/2026 21:30:13] "GET / HTTP/1.1" 304 -
+127.0.0.1 - - [01/Apr/2026 21:30:20] "POST /upload HTTP/1.1" 500 -
+127.0.0.1 - - [06/Apr/2026 13:21:34] "GET / HTTP/1.1" 304 -
+127.0.0.1 - - [06/Apr/2026 13:21:35] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [06/Apr/2026 13:21:43] "POST /upload HTTP/1.1" 500 -
+127.0.0.1 - - [06/Apr/2026 13:21:55] "POST /upload HTTP/1.1" 200 -
+127.0.0.1 - - [06/Apr/2026 13:21:56] "GET /preview/2452cd8c-ff52-4c0f-95c2-b41c27acc9da.pptx HTTP/1.1" 200 -
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+ * Detected change in '/mnt/c/Python/fwwbrag/enhanced_debug_backend.py', reloading
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001
+ * Restarting with stat
+ * Tip: There are .env files present. Install python-dotenv to use them.
+ * Debugger is active!
+ * Debugger PIN: 105-532-599
+127.0.0.1 - - [06/Apr/2026 13:28:17] "DELETE /delete/nonexistent.pdf HTTP/1.1" 404 -
+127.0.0.1 - - [06/Apr/2026 13:28:21] "HEAD / HTTP/1.1" 200 -
+127.0.0.1 - - [06/Apr/2026 13:28:24] "OPTIONS /delete/test.pdf HTTP/1.1" 404 -
+Starting Integrated File Import and Iteration Optimization System...
+Access the system at: http://localhost:5001

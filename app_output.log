@@ -1,0 +1,6 @@
+/mnt/c/Python/fwwbrag/enhanced_editor.py:67: SyntaxWarning: invalid escape sequence '\$'
+  html_content = '''
+Traceback (most recent call last):
+  File "/mnt/c/Python/fwwbrag/enhanced_editor.py", line 1, in <module>
+    from flask import Flask, request, jsonify, render_template_string, send_file
+ModuleNotFoundError: No module named 'flask'

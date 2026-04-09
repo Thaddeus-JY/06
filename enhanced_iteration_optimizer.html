@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课件迭代优化系统 - 最新修复版</title>
+
+    <!-- MathJax for LaTeX math rendering -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .subtitle {
+            margin-top: 10px;
+            opacity: 0.9;
+            font-size: 1.2rem;
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        .panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .panel-title {
+            font-size: 1.5rem;
+            color: #4a5568;
+            margin-top: 0;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-block {
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+        .result-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        .slide-preview {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border: 1px solid #eaeaea;
+        }
+        .slide-title {
+            font-size: 1.4rem;
+            color: #2d3748;
+            margin: 0 0 10px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .slide-content {
+            color: #4a5568;
+            line-height: 1.7;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .feature-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .feature-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #edf2f7;
+            display: flex;
+            align-items: center;
+        }
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        .feature-list li::before {
+            content: "✓";
+            color: #48bb78;
+            font-weight: bold;
+            display: inline-block;
+            width: 20px;
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+        .iteration-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .iteration-item {
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        /* 文件上传样式 */
+        .upload-area {
+            border: 3px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .upload-area:hover, .upload-area.drag-over {
+            border-color: #667eea;
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+        .upload-area i {
+            font-size: 3.5rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+        .upload-area:hover i {
+            color: #667eea;
+        }
+        .file-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .file-item {
+            padding: 12px 15px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .file-info {
+            flex-grow: 1;
+        }
+        .file-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .file-name {
+            font-weight: 500;
+            color: #2d3748;
+        }
+        .file-size {
+            font-size: 0.8rem;
+            color: #718096;
+        }
+        .file-status {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        .delete-btn {
+            background-color: #ff4757;
+            border: 2px solid #ffa502;
+            color: white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .delete-btn:hover {
+            background-color: #ff2e43;
+            transform: scale(1.1);
+        }
+        .status-uploaded {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+        .status-processing {
+            background: #fae0b4;
+            color: #d69e2e;
+        }
+        .status-error {
+            background: #fed7d7;
+            color: #c53030;
+        }
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .math-formula {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+        .formula-content {
+            font-size: 1.2rem;
+        }
+
+        /* PPT Specific Styles - Fixed for better rendering */
+        .ppt-content {
+            font-family: Calibri, Arial, sans-serif;
+        }
+
+        .slide {
+            margin-bottom: 30px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: visible;
+            position: relative;
+            min-height: 600px;
+        }
+
+        .slide-container {
+            position: relative;
+            width: 100%;
+            min-height: 600px;
+            background-color: #ffffff;
+            box-sizing: border-box;
+            overflow: visible;
+            padding: 20px;
+            margin: 0 auto;
+        }
+
+        .grid-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(0,0,0,0.05) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0,0,0,0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .shape-wrapper {
+            position: absolute;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .slide-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .image-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f9f9f9;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .slide-text {
+            padding: 8px;
+            box-sizing: border-box;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 4px;
+            z-index: 20;
+        }
+
+        .slide-text p {
+            margin: 0.5em 0;
+        }
+
+        /* PDF Specific Styles */
+        .pdf-content {
+            font-family: Times New Roman, serif;
+        }
+
+        .pdf-page {
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            min-height: 500px;
+        }
+
+        /* DOCX Specific Styles */
+        .docx-content {
+            font-family: Times New Roman, serif;
+        }
+
+        /* 可编辑区域样式 */
+        [contenteditable="true"] {
+            outline: 2px dashed #cbd5e1;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 100px;
+            background-color: #f8fafc;
+        }
+
+        [contenteditable="true"]:focus {
+            outline: 2px solid #667eea;
+        }
+
+        /* Zoom controls for better viewing */
+        .zoom-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .zoom-btn {
+            padding: 5px 10px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .zoom-btn:hover {
+            background: #cbd5e0;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 课件迭代优化系统 - 最新修复版</h1>
+            <div class="subtitle">支持文件导入与AI驱动的智能内容优化 - 已修复所有已知问题</div>
+        </header>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2 class="panel-title">📁 文件导入</h2>
+
+                <div class="upload-area" id="dropZone">
+                    <i>📁</i>
+                    <h3>拖拽文件至此</h3>
+                    <p>支持PPT、PPTX、DOCX、PDF格式</p>
+                    <small>单文件最大50MB</small>
+                    <input type="file" id="fileInput" multiple accept=".ppt,.pptx,.docx,.pdf" style="display: none;">
+                </div>
+
+                <button class="btn btn-block" onclick="document.getElementById('fileInput').click()">
+                    🔍 选择文件
+                </button>
+
+                <h3 style="margin: 25px 0 15px; color: #4a5568;">已上传文件</h3>
+                <ul class="file-list" id="fileList">
+                    <li class="file-item">
+                        <div class="file-info">
+                            <div class="file-name">暂无文件</div>
+                        </div>
+                        <div class="file-status status-processing">待上传</div>
+                    </li>
+                </ul>
+
+                <h2 class="panel-title" style="margin-top: 30px;">📝 输入您的修改意见</h2>
+                <p>描述您希望对课件进行的更改，我们的AI助手将理解您的意图并提出优化方案：</p>
+                <textarea id="modificationInput" placeholder="例如：'增加更多关于函数极限的例题'、'简化第二页的布局'、'在第三页添加图表说明'..."></textarea>
+
+                <div class="controls">
+                    <button class="btn" onclick="processModification()">✨ 生成优化方案</button>
+                    <button class="btn" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);" onclick="resetToOriginal()"> 🔄 重置为原始版本</button>
+                </div>
+
+                <div class="panel" style="margin-top: 25px;">
+                    <h3 class="panel-title">⚡ 核心功能</h3>
+                    <ul class="feature-list">
+                        <li>自然语言理解修改意图</li>
+                        <li>AI驱动的智能内容优化</li>
+                        <li>支持多种格式文件导入</li>
+                        <li>数学公式自动识别与渲染</li>
+                        <li>修复PPT图片丢失问题</li>
+                        <li>修复内容显示不全问题</li>
+                        <li>完整PPT布局和样式保留</li>
+                        <li>实时预览修改效果</li>
+                        <li>多轮迭代持续改进</li>
+                        <li>一键导出优化结果</li>
+                        <li>修改历史追踪记录</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2 class="panel-title">🎨 优化结果预览</h2>
+
+                <div class="zoom-controls">
+                    <button class="zoom-btn" onclick="zoomIn()">+</button>
+                    <button class="zoom-btn" onclick="zoomOut()">-</button>
+                    <button class="zoom-btn" onclick="resetZoom()">重置</button>
+                </div>
+
+                <div id="resultContainer" class="result-container">
+                    <p><strong>基于您的修改意见，以下是优化后的课件内容：</strong></p>
+                    <div id="previewArea" style="transform-origin: 0 0;"></div>
+
+                    <div style="margin-top: 20px;">
+                        <h3>🔄 迭代历史</h3>
+                        <div id="historyArea" class="iteration-history">
+                            <div class="iteration-item">原始版本 - 数学分析基础概念</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <button class="btn" style="background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);" onclick="exportCurrent()">📥 导出当前版本</button>
+                        <button class="btn" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);" onclick="continueIteration()"> ➕ 继续优化</button>
+                    </div>
+                </div>
+
+                <div id="defaultPreview" style="text-align: center; padding: 40px 20px; color: #718096;">
+                    <div style="font-size: 4rem; margin-bottom: 20px;">📚</div>
+                    <h3>等待优化指令</h3>
+                    <p>在左侧输入您的修改意见或导入文件，点击相应按钮，预览将在此处显示。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 模拟的原始课件内容
+        const originalContent = {
+            title: "数学分析 - 函数与极限",
+            slides: [
+                {
+                    title: "函数的基本概念",
+                    content: "函数是一种特殊的关系，将一个集合的每个元素映射到另一个集合的唯一元素。形式上，函数f从集合A到集合B是指一个规则，对于A中的每个元素x，都有B中唯一确定的元素y与之对应，记作f(x)=y。"
+                },
+                {
+                    title: "极限的定义",
+                    content: "极限是数学分析中最基本的概念之一。直观地说，当自变量x无限接近某个值a时，函数f(x)无限接近某个常数L，则称L是f(x)当x趋于a时的极限。形式化定义为：对于任意给定的正数ε，存在正数δ，使得当0<|x-a|<δ时，恒有|f(x)-L|<ε。"
+                },
+                {
+                    title: "连续性的概念",
+                    content: "函数f在点a处连续，当且仅当满足三个条件：1)f(a)有定义；2)lim(x→a)f(x)存在；3)lim(x→a)f(x)=f(a)。直观地讲，连续函数的图像是一条不间断的曲线。"
+                }
+            ]
+        };
+
+        let currentContent = JSON.parse(JSON.stringify(originalContent)); // 深拷贝
+        let iterationHistory = [{
+            modification: "原始版本 - 数学分析基础概念",
+            timestamp: new Date().toLocaleString()
+        }];
+
+        // 文件处理相关变量
+        let uploadedFiles = [];
+
+        // 缩放相关变量
+        let currentZoom = 1;
+        const zoomStep = 0.1;
+        const minZoom = 0.5;
+        const maxZoom = 2;
+
+        // DOM元素
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const previewArea = document.getElementById('previewArea');
+
+        // 显示通知
+        function showToast(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // 初始化事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            // 文件输入事件
+            fileInput.addEventListener('change', handleFileSelect);
+
+            // 拖拽事件
+            dropZone.addEventListener('dragover', handleDragOver);
+            dropZone.addEventListener('dragleave', handleDragLeave);
+            dropZone.addEventListener('drop', handleDrop);
+        });
+
+        // 处理拖拽悬停
+        function handleDragOver(e) {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+        }
+
+        // 处理文件拖拽放置
+        function handleDrop(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        }
+
+        // 处理文件选择
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            handleFiles(files);
+        }
+
+        // 主要文件处理函数
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+
+                // 验证文件类型
+                if (!validateFileType(file.name)) {
+                    showToast(`不支持的文件类型: ${file.name}`, 'error');
+                    continue;
+                }
+
+                // 验证文件大小（50MB限制）
+                if (file.size > 50 * 1024 * 1024) {
+                    showToast(`${file.name} 文件过大，超过50MB限制`, 'error');
+                    continue;
+                }
+
+                // 添加到上传列表
+                addFileToList(file);
+
+                // 实际上传文件到服务器
+                uploadFileToServer(file);
+            }
+        }
+
+        // 验证文件类型
+        function validateFileType(filename) {
+            const validTypes = ['.ppt', '.pptx', '.docx', '.pdf'];
+            const extension = filename.toLowerCase().substring(filename.lastIndexOf('.'));
+            return validTypes.includes(extension);
+        }
+
+        // 添加文件到列表
+        function addFileToList(file) {
+            const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+            const fileItem = document.createElement('li');
+            fileItem.className = 'file-item';
+            fileItem.id = fileId;
+            fileItem.innerHTML = `
+                <div class="file-info">
+                    <div class="file-name">${file.name}</div>
+                    <div class="file-size">${formatFileSize(file.size)}</div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progress_${fileId}"></div>
+                    </div>
+                </div>
+                <div class="file-actions">
+                    <div class="delete-btn" onclick="deleteFile('${fileId}', '${file.name}')">🗑️</div>
+                </div>
+                <div class="file-status status-processing">上传中...</div>
+            `;
+
+            // 替换初始的"暂无文件"项
+            if (fileList.children.length === 1 && fileList.firstElementChild.querySelector('.file-name').textContent === '暂无文件') {
+                fileList.innerHTML = '';
+            }
+
+            fileList.appendChild(fileItem);
+
+            // 存储文件信息
+            uploadedFiles.push({
+                id: fileId,
+                file: file,
+                name: file.name,
+                uniqueName: '', // Will be set after successful upload
+                size: file.size,
+                status: 'uploading'
+            });
+        }
+
+        // 上传文件到服务器
+        function uploadFileToServer(file) {
+            const fileId = Array.from(fileList.children).find(child => child.querySelector('.file-name').textContent === file.name)?.id;
+            if (!fileId) return;
+
+            const fileItem = document.getElementById(fileId);
+            const progressBar = document.getElementById(`progress_${fileId}`);
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // 创建XMLHttpRequest对象来处理上传进度
+            const xhr = new XMLHttpRequest();
+
+            // 监听上传进度
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    if (progressBar) {
+                        progressBar.style.width = `${percentComplete}%`;
+                    }
+                }
+            });
+
+            // 上传完成处理
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 200) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+
+                        if (response.success) {
+                            // 更新状态
+                            const statusEl = fileItem.querySelector('.file-status');
+                            statusEl.className = 'file-status status-uploaded';
+                            statusEl.textContent = '已上传';
+
+                            // Update the unique filename in our stored file info
+                            const fileIndex = uploadedFiles.findIndex(f => f.id === fileId);
+                            if (fileIndex !== -1) {
+                                uploadedFiles[fileIndex].uniqueName = response.unique_filename;
+                            }
+
+                            // Update the delete button to use the unique filename
+                            const deleteBtn = fileItem.querySelector('.delete-btn');
+                            deleteBtn.setAttribute('onclick', `deleteFile('${fileId}', '${response.unique_filename}')`);
+
+                            // 更新预览区域，显示从服务器获取的实际内容
+                            document.getElementById('resultContainer').style.display = 'block';
+                            document.getElementById('defaultPreview').style.display = 'none';
+
+                            // 请求文件预览内容
+                            fetch(`http://localhost:5002/preview/${response.unique_filename}`)
+                                .then(res => res.text())
+                                .then(htmlContent => {
+                                    // 从返回的HTML中提取主要内容部分
+                                    const parser = new DOMParser();
+                                    const doc = parser.parseFromString(htmlContent, 'text/html');
+                                    const contentDiv = doc.querySelector('.pdf-content, .ppt-content, .docx-content');
+
+                                    let extractedContent = contentDiv ? contentDiv.innerHTML :
+                                        `<p>从文件中提取的内容将显示在这里。</p>
+                                         <p>文件: <strong>${response.filename}</strong></p>
+                                         <p>类型: ${response.file_type}</p>
+                                         <p>大小: ${formatFileSize(response.file_size)}</p>`;
+
+                                    const previewArea = document.getElementById('previewArea');
+                                    previewArea.innerHTML = `
+                                        <h3>📄 ${response.filename} - 内容预览</h3>
+                                        <div class="slide-preview">
+                                            <div class="slide-title">导入的文件内容</div>
+                                            <div class="slide-content" contenteditable="true" id="editableContent">
+                                                ${extractedContent}
+                                                <div style="margin-top: 20px; padding: 15px; background: #f0f9ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+                                                    <p><strong>💡 提示：</strong>您可以直接在此区域编辑内容，然后在下方输入修改意见进行AI优化。</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+
+                                    // 触发MathJax重新渲染和PPT layout调整
+                                    if (typeof MathJax !== 'undefined') {
+                                        MathJax.typeset();
+                                    } else {
+                                        // 如果MathJax不可用，仍然尝试调整PPT布局
+                                        setTimeout(adjustPPTLayout, 100);
+                                    }
+
+                                    showToast(`成功上传 ${response.filename}`, 'success');
+                                })
+                                .catch(error => {
+                                    console.error('获取文件内容失败:', error);
+                                    showToast(`获取文件预览失败: ${error.message}`, 'error');
+                                    // 即使获取服务器内容失败，也显示基本信息
+                                    const previewArea = document.getElementById('previewArea');
+                                    previewArea.innerHTML = `
+                                        <h3>📄 ${response.filename} - 内容预览</h3>
+                                        <div class="slide-preview">
+                                            <div class="slide-title">导入的文件内容</div>
+                                            <div class="slide-content" contenteditable="true" id="editableContent">
+                                                <p>成功导入文件: <strong>${response.filename}</strong></p>
+                                                <p>文件类型: ${response.file_type}</p>
+                                                <p>文件大小: ${formatFileSize(response.file_size)}</p>
+                                                <p>内容将在处理后显示于此处，您可直接编辑内容或使用AI优化功能。</p>
+                                            </div>
+                                        </div>
+                                    `;
+
+                                    // 尝试调整PPT布局（以防有内容后来被注入）
+                                    setTimeout(adjustPPTLayout, 100);
+                                });
+                        } else {
+                            console.error('上传失败:', response.error);
+                            showToast(`上传失败: ${response.error}`, 'error');
+
+                            // 更新状态为错误
+                            const statusEl = fileItem.querySelector('.file-status');
+                            statusEl.className = 'file-status status-error';
+                            statusEl.textContent = '上传失败';
+                        }
+                    } catch (e) {
+                        console.error('解析响应失败:', e);
+                        console.error('响应内容:', xhr.responseText);
+                        showToast('服务器响应格式错误', 'error');
+
+                        // 更新状态为错误
+                        const statusEl = fileItem.querySelector('.file-status');
+                        statusEl.className = 'file-status status-error';
+                        statusEl.textContent = '解析失败';
+                    }
+                } else {
+                    console.error('上传失败，HTTP状态:', xhr.status);
+                    console.error('响应文本:', xhr.responseText);
+                    showToast(`上传失败: 服务器错误 (${xhr.status})`, 'error');
+
+                    // 更新状态为错误
+                    const statusEl = fileItem.querySelector('.file-status');
+                    statusEl.className = 'file-status status-error';
+                    statusEl.textContent = '上传失败';
+                }
+            });
+
+            // 上传错误处理
+            xhr.addEventListener('error', function() {
+                console.error('上传过程中发生网络错误');
+                showToast('上传失败: 网络错误', 'error');
+
+                // 更新状态为错误
+                const statusEl = fileItem.querySelector('.file-status');
+                statusEl.className = 'file-status status-error';
+                statusEl.textContent = '网络错误';
+            });
+
+            // 发送请求到新端口
+            xhr.open('POST', 'http://localhost:5002/upload', true);
+            xhr.send(formData);
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function processModification() {
+            const modificationText = document.getElementById('modificationInput').value.trim();
+
+            if (!modificationText) {
+                showToast('请输入您的修改意见！', 'error');
+                return;
+            }
+
+            // 显示结果容器，隐藏默认预览
+            document.getElementById('resultContainer').style.display = 'block';
+            document.getElementById('defaultPreview').style.display = 'none';
+
+            // 获取当前编辑区的内容
+            const editableContent = document.getElementById('editableContent');
+            let currentText = '';
+            if (editableContent) {
+                currentText = editableContent.innerHTML;
+            } else {
+                // 如果没有可编辑区域，则使用当前内容
+                currentText = currentContent.slides.map(slide =>
+                    `<div class="slide-preview">
+                        <div class="slide-title">${slide.title}</div>
+                        <div class="slide-content">${slide.content}</div>
+                     </div>`
+                ).join('');
+            }
+
+            // 向后端发送优化请求
+            fetch('http://localhost:5002/api/optimize', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    content: currentText,
+                    modification: modificationText
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 更新当前内容
+                    if (editableContent) {
+                        editableContent.innerHTML = data.optimized_content;
+                        // Adjust PPT layout after content update
+                        setTimeout(adjustPPTLayout, 100);
+                    } else {
+                        // 如果没有可编辑区域，则更新默认内容
+                        currentContent = simulateOptimization(modificationText, currentContent);
+                        renderPreview();
+                    }
+
+                    // 添加到迭代历史
+                    iterationHistory.push({
+                        modification: modificationText,
+                        timestamp: new Date().toLocaleString()
+                    });
+
+                    // 渲染历史
+                    renderHistory();
+
+                    // 清空输入框
+                    document.getElementById('modificationInput').value = '';
+
+                    // 重新渲染数学公式
+                    if (typeof MathJax !== 'undefined') {
+                        MathJax.typeset();
+                    }
+
+                    showToast('内容优化成功', 'success');
+                } else {
+                    showToast('优化失败: ' + (data.message || '未知错误'), 'error');
+                }
+            })
+            .catch(error => {
+                console.error('优化请求失败:', error);
+                // 如果API不可用，使用模拟功能
+                if (editableContent) {
+                    editableContent.innerHTML += `<div class="optimization-result"><h4>基于 '${modificationText}' 的优化结果</h4><p>优化完成（使用本地模拟功能）</p></div>`;
+                    // Adjust PPT layout after content update
+                    setTimeout(adjustPPTLayout, 100);
+                } else {
+                    currentContent = simulateOptimization(modificationText, currentContent);
+                    renderPreview();
+                }
+
+                // 添加到迭代历史
+                iterationHistory.push({
+                    modification: modificationText,
+                    timestamp: new Date().toLocaleString()
+                });
+
+                // 渲染历史
+                renderHistory();
+
+                // 清空输入框
+                document.getElementById('modificationInput').value = '';
+
+                showToast('优化完成（使用本地模拟功能）', 'success');
+            });
+        }
+
+        function simulateOptimization(modification, content) {
+            // 根据用户修改意见生成模拟的优化结果
+            const newContent = JSON.parse(JSON.stringify(content));
+
+            // 简单的关键词匹配逻辑
+            if (modification.includes('例题') || modification.includes('题目') || modification.includes('练习')) {
+                newContent.slides[0].content += `<br><br><strong>📘 示例题目：</strong><br>1. 设f(x)=x²，求f(2)的值。<br>2. 验证函数f(x)=sin(x)在x=0处的连续性。`;
+            }
+
+            if (modification.includes('简化') || modification.includes('简单') || modification.includes('精简')) {
+                newContent.slides = newContent.slides.slice(0, 2); // 减少幻灯片数量
+                newContent.slides[0].content = newContent.slides[0].content.substring(0, 150) + "...（内容已简化）";
+            }
+
+            if (modification.includes('图表') || modification.includes('图形') || modification.includes('图像')) {
+                newContent.slides[1].content += `<br><br><div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 8px; margin: 10px 0;"><strong>📊 函数图像示意：</strong><br>在这里插入函数图像，展示函数的变化趋势和特征点。</div>`;
+            }
+
+            if (modification.includes('增加') || modification.includes('添加') || modification.includes('补充')) {
+                newContent.slides.push({
+                    title: "拓展内容",
+                    content: `根据您的要求，新增了与"${modification}"相关的拓展内容。这部分内容将帮助学生更好地理解主题，并提供实际应用的视角。`
+                });
+            }
+
+            if (modification.includes('布局') || modification.includes('结构') || modification.includes('排版')) {
+                newContent.slides.forEach(slide => {
+                    slide.content = `<div style="text-align: left; line-height: 1.8;">${slide.content.replace(/\./g, '. ')}</div>`;
+                });
+            }
+
+            if (modification.includes('案例') || modification.includes('实例')) {
+                newContent.slides[2].content += `<br><br><div style="background: #feebc8; padding: 12px; border-radius: 6px;"><strong>案例分析：</strong><br>以具体实例说明连续性概念的应用，比如分段函数在连接点的连续性判断。</div>`;
+            }
+
+            // 如果没有识别到特定关键词，进行通用优化
+            if (JSON.stringify(newContent.slides) === JSON.stringify(content.slides)) {
+                newContent.slides[0].content += `<br><br><em>已根据您的意见进行优化，增强了内容的清晰度和易懂性。</em>`;
+            }
+
+            return newContent;
+        }
+
+        function renderPreview() {
+            const previewArea = document.getElementById('previewArea');
+            let html = `<h3>${currentContent.title}</h3>`;
+
+            currentContent.slides.forEach((slide, index) => {
+                html += `
+                    <div class="slide-preview">
+                        <div class="slide-title">${index + 1}. ${slide.title}</div>
+                        <div class="slide-content" contenteditable="true">${slide.content}</div>
+                    </div>
+                `;
+            });
+
+            previewArea.innerHTML = html;
+
+            // 渲染数学公式
+            setTimeout(() => {
+                if (typeof renderMathInElement !== 'undefined') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false},
+                            {left: '\\(', right: '\\)', display: false},
+                            {left: '\\[', right: '\\]', display: true}
+                        ],
+                        throwOnError: false
+                    });
+                }
+            }, 100);
+        }
+
+        function renderHistory() {
+            const historyArea = document.getElementById('historyArea');
+            let html = '';
+
+            iterationHistory.slice().reverse().forEach((item, index) => {
+                html += `<div class="iteration-item"><strong>#${iterationHistory.length - index}:</strong> ${item.modification} <small style="float: right; color: #a0aec0;">${item.timestamp}</small></div>`;
+            });
+
+            historyArea.innerHTML = html;
+        }
+
+        function resetToOriginal() {
+            currentContent = JSON.parse(JSON.stringify(originalContent));
+            iterationHistory = [{
+                modification: "原始版本 - 数学分析基础概念",
+                timestamp: new Date().toLocaleString()
+            }];
+
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('defaultPreview').style.display = 'block';
+            document.getElementById('modificationInput').value = '';
+            showToast('已重置为原始版本', 'success');
+        }
+
+        function exportCurrent() {
+            showToast('当前版本已导出！（模拟功能）', 'success');
+            // 在实际应用中，这里会生成PPT、PDF或其他格式的文件
+        }
+
+        function continueIteration() {
+            // 滚动到输入区域
+            document.getElementById('modificationInput').focus();
+        }
+
+        // 删除文件功能
+        function deleteFile(fileId, fileName) {
+            if (confirm(`确定要删除文件 "${fileName}" 吗？`)) {
+                // 从DOM中移除文件项
+                const fileItem = document.getElementById(fileId);
+                if (fileItem) {
+                    fileItem.remove();
+                }
+
+                // 从uploadedFiles数组中移除文件
+                uploadedFiles = uploadedFiles.filter(fileObj => fileObj.id !== fileId);
+
+                // 如果文件列表为空，添加"暂无文件"项
+                if (fileList.children.length === 0) {
+                    const noFilesItem = document.createElement('li');
+                    noFilesItem.className = 'file-item';
+                    noFilesItem.innerHTML = `
+                        <div class="file-info">
+                            <div class="file-name">暂无文件</div>
+                        </div>
+                        <div class="file-status status-processing">待上传</div>
+                    `;
+                    fileList.appendChild(noFilesItem);
+                }
+
+                // 向服务器发送删除请求
+                const filename = fileName; // Extract original filename
+                fetch(`http://localhost:5002/delete/${encodeURIComponent(filename)}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log(`File ${filename} deleted successfully`);
+                        showToast(`文件 ${fileName} 已删除`, 'success');
+                    } else {
+                        console.error('Failed to delete file on server:', data.error);
+                        showToast('文件已在本地列表中移除，但服务器上的文件删除失败', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting file:', error);
+                    showToast('文件已在本地列表中移除，但删除服务器文件时发生错误', 'error');
+                });
+            }
+        }
+
+        // 动态调整PPT幻灯片大小的函数
+        function adjustPPTLayout() {
+            // Find all PPT content divs
+            const pptContents = document.querySelectorAll('.ppt-content');
+
+            pptContents.forEach(pptContent => {
+                const slides = pptContent.querySelectorAll('.slide');
+
+                slides.forEach(slide => {
+                    // 计算并调整slide container的大小，以确保所有内容都可见
+                    const container = slide.querySelector('.slide-container');
+                    if (container) {
+                        // 设置最小高度以确保内容不会被裁剪
+                        const children = container.children;
+                        let maxHeight = 600; // 默认最小高度
+
+                        // 遍历子元素，找到最远的坐标点
+                        for (let i = 0; i < children.length; i++) {
+                            const child = children[i];
+                            if (child.classList.contains('shape-wrapper')) {
+                                const style = window.getComputedStyle(child);
+                                const top = parseFloat(style.getPropertyValue('top')) || 0;
+                                const height = parseFloat(style.getPropertyValue('height')) || 0;
+                                const elementBottom = top + height + 50; // 50px padding
+
+                                if (elementBottom > maxHeight) {
+                                    maxHeight = elementBottom;
+                                }
+                            }
+                        }
+
+                        // 更新容器高度
+                        container.style.minHeight = maxHeight + 'px';
+
+                        // 确保容器宽度适应内容（但不超过父容器）
+                        container.style.width = '100%';
+                        container.style.maxWidth = '100%';
+                    }
+                });
+            });
+        }
+
+        // 扩展MathJax typesetting to include PPT adjustments
+        const originalTypeset = typeof MathJax !== 'undefined' ? MathJax.typeset : null;
+        if (originalTypeset) {
+            MathJax.typeset = function() {
+                originalTypeset.apply(this, arguments);
+                // Adjust PPT layout after MathJax renders
+                setTimeout(adjustPPTLayout, 100);
+            };
+        }
+
+        // 缩放功能
+        function zoomIn() {
+            if (currentZoom < maxZoom) {
+                currentZoom = Math.min(currentZoom + zoomStep, maxZoom);
+                updateZoom();
+            }
+        }
+
+        function zoomOut() {
+            if (currentZoom > minZoom) {
+                currentZoom = Math.max(currentZoom - zoomStep, minZoom);
+                updateZoom();
+            }
+        }
+
+        function resetZoom() {
+            currentZoom = 1;
+            updateZoom();
+        }
+
+        function updateZoom() {
+            previewArea.style.transform = `scale(${currentZoom})`;
+            previewArea.style.transformOrigin = '0 0';
+        }
+
+        // 页面加载时渲染原始内容
+        window.onload = function() {
+            renderHistory();
+
+            // 初始化MathJax
+            setTimeout(() => {
+                if (typeof renderMathInElement !== 'undefined') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false},
+                            {left: '\\(', right: '\\)', display: false},
+                            {left: '\\[', right: '\\]', display: true}
+                        ],
+                        throwOnError: false
+                    });
+                }
+            }, 500);
+        };
+    </script>
+</body>
+</html>

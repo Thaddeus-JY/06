@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>资源管理 - 删除功能</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --danger-color: #e63946;
+            --success-color: #2a9d8f;
+            --warning-color: #e9c46a;
+            --light-bg: #f8f9fa;
+            --dark-bg: #212529;
+            --border-color: #dee2e6;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-left h1 {
+            font-size: 1.5rem;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            background: var(--light-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: #666;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .table-container {
+            padding: 20px;
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        th {
+            background-color: var(--light-bg);
+            font-weight: 600;
+            position: relative;
+        }
+        
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+        
+        .checkbox-cell {
+            width: 50px;
+            text-align: center;
+        }
+        
+        .action-cell {
+            width: 120px;
+            text-align: center;
+        }
+        
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 5px;
+            border-radius: 3px;
+            transition: all 0.2s ease;
+        }
+        
+        .delete-btn:hover {
+            background-color: #ffecec;
+            color: #c12828;
+        }
+        
+        .highlight-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 9998;
+            display: none;
+        }
+        
+        .highlight-box {
+            position: absolute;
+            border: 2px dashed #ffeb3b;
+            background: rgba(255, 235, 59, 0.2);
+            z-index: 9999;
+            pointer-events: none;
+            display: none;
+        }
+        
+        .hover-info {
+            position: absolute;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 10000;
+            max-width: 300px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            display: none;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            background: var(--danger-color);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        .modal-footer {
+            padding: 15px 25px;
+            background: var(--light-bg);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            color: white;
+            font-weight: 500;
+            z-index: 10001;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .notification.success {
+            background: var(--success-color);
+        }
+        
+        .notification.error {
+            background: var(--danger-color);
+        }
+        
+        .notification.warning {
+            background: var(--warning-color);
+            color: #333;
+        }
+        
+        .selection-info {
+            margin-left: 15px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <i class="fas fa-database"></i>
+                <h1>资源管理系统</h1>
+            </div>
+            <div class="header-right">
+                <span>用户: admin</span>
+            </div>
+        </header>
+        
+        <div class="controls">
+            <button class="btn btn-primary" id="refreshBtn">
+                <i class="fas fa-sync-alt"></i> 刷新
+            </button>
+            <button class="btn btn-danger" id="batchDeleteBtn" disabled>
+                <i class="fas fa-trash-alt"></i> 批量删除
+            </button>
+            <button class="btn btn-outline" id="selectAllBtn">
+                <i class="fas fa-check-square"></i> 全选
+            </button>
+            <button class="btn btn-outline" id="clearSelectionBtn">
+                <i class="fas fa-times-circle"></i> 清空
+            </button>
+            <div class="selection-info" id="selectionInfo">
+                已选择 0 项
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <table id="resourceTable">
+                <thead>
+                    <tr>
+                        <th class="checkbox-cell">
+                            <input type="checkbox" id="selectAllCheckbox">
+                        </th>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>创建者</th>
+                        <th>创建时间</th>
+                        <th>状态</th>
+                        <th class="action-cell">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 表格内容将通过JS动态生成 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 高亮覆盖层 -->
+    <div class="highlight-overlay" id="highlightOverlay"></div>
+    <div class="highlight-box" id="highlightBox"></div>
+    <div class="hover-info" id="hoverInfo"></div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal" id="deleteConfirmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> 确认删除</h3>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除以下 <strong id="deleteCount">0</strong> 项记录吗？此操作不可逆。</p>
+                <div id="deleteList" style="margin-top: 15px; max-height: 200px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 5px;">
+                    <!-- 删除列表将动态生成 -->
+                </div>
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-bar-fill" id="progressBarFill"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="cancelDeleteBtn">取消</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn">确认删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 通知提示 -->
+    <div class="notification" id="notification"></div>
+    
+    <script>
+        // 模拟数据
+        const mockData = [
+            { id: 1, name: '项目文档1', creator: '张三', created_at: '2023-05-15 10:30:00', status: '正常' },
+            { id: 2, name: '设计稿2', creator: '李四', created_at: '2023-05-16 14:20:00', status: '正常' },
+            { id: 3, name: '合同文件3', creator: '王五', created_at: '2023-05-17 09:15:00', status: '正常' },
+            { id: 4, name: '报告4', creator: '赵六', created_at: '2023-05-18 16:45:00', status: '正常' },
+            { id: 5, name: '资料5', creator: '钱七', created_at: '2023-05-19 11:30:00', status: '正常' },
+            { id: 6, name: '素材6', creator: '孙八', created_at: '2023-05-20 13:20:00', status: '正常' },
+            { id: 7, name: '模板7', creator: '周九', created_at: '2023-05-21 08:10:00', status: '正常' },
+            { id: 8, name: '规范8', creator: '吴十', created_at: '2023-05-22 17:05:00', status: '正常' }
+        ];
+        
+        // 全局变量
+        let selectedRows = new Set();
+        let csrfToken = 'dummy-csrf-token-' + Date.now(); // 实际应用中从服务器获取
+        let jwtToken = 'dummy-jwt-token-' + Date.now(); // 实际应用中从登录后获取
+        
+        // DOM元素
+        const tableBody = document.getElementById('tableBody');
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+        const selectAllBtn = document.getElementById('selectAllBtn');
+        const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+        const selectionInfo = document.getElementById('selectionInfo');
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const deleteCount = document.getElementById('deleteCount');
+        const deleteList = document.getElementById('deleteList');
+        const notification = document.getElementById('notification');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressBarFill = document.getElementById('progressBarFill');
+        
+        // 高亮相关元素
+        const highlightOverlay = document.getElementById('highlightOverlay');
+        const highlightBox = document.getElementById('highlightBox');
+        const hoverInfo = document.getElementById('hoverInfo');
+        
+        // 初始化页面
+        function init() {
+            renderTable();
+            attachEventListeners();
+        }
+        
+        // 渲染表格
+        function renderTable() {
+            tableBody.innerHTML = '';
+            
+            mockData.forEach(item => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-id', item.id);
+                
+                // 添加鼠标悬停事件以显示高亮和信息
+                row.addEventListener('mouseover', (e) => showHighlightAndInfo(e, item));
+                row.addEventListener('mouseout', hideHighlightAndInfo);
+                
+                row.innerHTML = `
+                    <td class="checkbox-cell">
+                        <input type="checkbox" class="row-checkbox" data-id="${item.id}">
+                    </td>
+                    <td>${item.id}</td>
+                    <td>${item.name}</td>
+                    <td>${item.creator}</td>
+                    <td>${item.created_at}</td>
+                    <td><span class="status">${item.status}</span></td>
+                    <td class="action-cell">
+                        <button class="delete-btn" data-id="${item.id}" title="删除">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            updateSelectionState();
+        }
+        
+        // 附加事件监听器
+        function attachEventListeners() {
+            // 全选/取消全选复选框
+            selectAllCheckbox.addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    const id = parseInt(checkbox.getAttribute('data-id'));
+                    if (this.checked) {
+                        selectedRows.add(id);
+                    } else {
+                        selectedRows.delete(id);
+                    }
+                });
+                updateSelectionState();
+            });
+            
+            // 行复选框事件
+            document.addEventListener('change', function(e) {
+                if (e.target.classList.contains('row-checkbox')) {
+                    const id = parseInt(e.target.getAttribute('data-id'));
+                    if (e.target.checked) {
+                        selectedRows.add(id);
+                    } else {
+                        selectedRows.delete(id);
+                    }
+                    updateSelectionState();
+                    
+                    // 更新全选复选框状态
+                    updateSelectAllCheckbox();
+                }
+            });
+            
+            // 批量删除按钮
+            batchDeleteBtn.addEventListener('click', function() {
+                if (selectedRows.size === 0) return;
+                showDeleteConfirmation(Array.from(selectedRows));
+            });
+            
+            // 全选按钮
+            selectAllBtn.addEventListener('click', function() {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = true;
+                    const id = parseInt(checkbox.getAttribute('data-id'));
+                    selectedRows.add(id);
+                });
+                selectAllCheckbox.checked = true;
+                updateSelectionState();
+            });
+            
+            // 清空选择按钮
+            clearSelectionBtn.addEventListener('click', function() {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                selectAllCheckbox.checked = false;
+                selectedRows.clear();
+                updateSelectionState();
+            });
+            
+            // 删除单个按钮
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.delete-btn')) {
+                    const id = parseInt(e.target.closest('.delete-btn').getAttribute('data-id'));
+                    showDeleteConfirmation([id]);
+                }
+            });
+            
+            // 模态框相关事件
+            closeModalBtn.addEventListener('click', hideDeleteModal);
+            cancelDeleteBtn.addEventListener('click', hideDeleteModal);
+            confirmDeleteBtn.addEventListener('click', executeDeletion);
+            
+            // 刷新按钮
+            refreshBtn.addEventListener('click', function() {
+                showNotification('数据已刷新', 'success');
+            });
+        }
+        
+        // 更新选择状态
+        function updateSelectionState() {
+            batchDeleteBtn.disabled = selectedRows.size === 0;
+            selectionInfo.textContent = `已选择 ${selectedRows.size} 项`;
+        }
+        
+        // 更新全选复选框状态
+        function updateSelectAllCheckbox() {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            const checkedCount = document.querySelectorAll('.row-checkbox:checked').length;
+            selectAllCheckbox.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+        }
+        
+        // 显示删除确认对话框
+        function showDeleteConfirmation(ids) {
+            // 获取要删除的项目信息
+            const itemsToDelete = mockData.filter(item => ids.includes(item.id));
+            
+            deleteCount.textContent = ids.length;
+            deleteList.innerHTML = '';
+            
+            itemsToDelete.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'delete-item';
+                itemDiv.style.padding = '5px 0';
+                itemDiv.style.borderBottom = '1px solid #eee';
+                itemDiv.innerHTML = `
+                    <strong>ID: ${item.id}</strong> - ${item.name}
+                    <small style="display: block; color: #666;">创建者: ${item.creator}</small>
+                `;
+                deleteList.appendChild(itemDiv);
+            });
+            
+            deleteConfirmModal.style.display = 'flex';
+        }
+        
+        // 隐藏删除确认对话框
+        function hideDeleteModal() {
+            deleteConfirmModal.style.display = 'none';
+        }
+        
+        // 执行删除操作
+        async function executeDeletion() {
+            const ids = Array.from(selectedRows);
+            if (ids.length === 0) return;
+            
+            try {
+                confirmDeleteBtn.disabled = true;
+                showProgressBar(true);
+                
+                // 模拟API调用
+                await simulateApiCall(ids);
+                
+                // 从UI中移除已删除的行
+                ids.forEach(id => {
+                    const row = document.querySelector(`tr[data-id="${id}"]`);
+                    if (row) {
+                        row.remove();
+                    }
+                    selectedRows.delete(id);
+                });
+                
+                showNotification(`成功删除 ${ids.length} 项`, 'success');
+                hideDeleteModal();
+                updateSelectionState();
+                
+            } catch (error) {
+                showNotification(`删除失败: ${error.message}`, 'error');
+            } finally {
+                confirmDeleteBtn.disabled = false;
+                showProgressBar(false);
+            }
+        }
+        
+        // 模拟API调用
+        function simulateApiCall(ids) {
+            return new Promise((resolve, reject) => {
+                // 模拟网络延迟
+                const delay = 1000 + Math.random() * 1000;
+                
+                // 更新进度条
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 10;
+                    updateProgressBar(progress);
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                    }
+                }, delay / 10);
+                
+                setTimeout(() => {
+                    // 模拟随机错误
+                    if (Math.random() > 0.8) {
+                        reject(new Error('网络连接超时'));
+                    } else {
+                        resolve({ success: true, deletedIds: ids });
+                    }
+                }, delay);
+            });
+        }
+        
+        // 显示进度条
+        function showProgressBar(show) {
+            progressBar.style.display = show ? 'block' : 'none';
+            if (show) {
+                progressBarFill.style.width = '0%';
+            }
+        }
+        
+        // 更新进度条
+        function updateProgressBar(percent) {
+            progressBarFill.style.width = percent + '%';
+        }
+        
+        // 显示通知
+        function showNotification(message, type) {
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 显示高亮和信息
+        function showHighlightAndInfo(event, item) {
+            const target = event.currentTarget;
+            const rect = target.getBoundingClientRect();
+            
+            // 显示高亮框
+            highlightBox.style.display = 'block';
+            highlightBox.style.top = (rect.top + window.scrollY) + 'px';
+            highlightBox.style.left = (rect.left + window.scrollX) + 'px';
+            highlightBox.style.width = rect.width + 'px';
+            highlightBox.style.height = rect.height + 'px';
+            
+            // 显示悬停信息
+            hoverInfo.style.display = 'block';
+            hoverInfo.innerHTML = `
+                <strong>即将删除的记录</strong><br>
+                ID: ${item.id}<br>
+                名称: ${item.name}<br>
+                创建者: ${item.creator}<br>
+                时间: ${item.created_at}
+            `;
+            hoverInfo.style.top = (rect.bottom + window.scrollY + 10) + 'px';
+            hoverInfo.style.left = (rect.left + window.scrollX) + 'px';
+            
+            // 显示遮罩
+            highlightOverlay.style.display = 'block';
+        }
+        
+        // 隐藏高亮和信息
+        function hideHighlightAndInfo() {
+            highlightBox.style.display = 'none';
+            hoverInfo.style.display = 'none';
+            highlightOverlay.style.display = 'none';
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+        
+        // 添加键盘快捷键支持
+        document.addEventListener('keydown', function(e) {
+            // ESC键关闭模态框
+            if (e.key === 'Escape' && deleteConfirmModal.style.display === 'flex') {
+                hideDeleteModal();
+            }
+        });
+    </script>
+</body>
+</html>

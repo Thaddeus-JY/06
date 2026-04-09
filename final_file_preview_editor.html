@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>迭代优化系统 - 文件预览编辑器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #f9fafb;
+            --accent: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --light-bg: #f8fafc;
+            --dark-bg: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 25px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 250px 1fr;
+            }
+            .sidebar-right {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .panel-title {
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover, .upload-area.drag-over {
+            border-color: var(--primary);
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .upload-area i {
+            font-size: 3.5rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+
+        .upload-area:hover i {
+            color: var(--primary);
+        }
+
+        .file-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 12px 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.3s ease;
+            cursor: pointer;
+        }
+
+        .file-item:hover {
+            background: #f1f5f9;
+        }
+
+        .file-item.selected {
+            background: #dbeafe;
+            border-left: 4px solid var(--primary);
+        }
+
+        .file-item i {
+            color: var(--primary);
+        }
+
+        .preview-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            min-height: 600px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .preview-content {
+            min-height: 400px;
+        }
+
+        .text-content {
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .image-content {
+            max-width: 100%;
+            max-height: 600px;
+            margin: 0 auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .pdf-content {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .document-content {
+            background: white;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            min-height: 500px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-sm {
+            padding: 8px 15px;
+            font-size: 0.8rem;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #dc2626 100%);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .editing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .editing-overlay.active {
+            display: flex;
+        }
+
+        .edit-modal {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .edit-modal textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+
+        .edit-modal textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .version-history {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 12px 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .history-item.success { border-left: 4px solid var(--success); }
+        .history-item.warning { border-left: 4px solid var(--warning); }
+        .history-item.danger { border-left: 4px solid var(--danger); }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 3000;
+            display: none;
+        }
+
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.success { background: var(--success); }
+        .notification.error { background: var(--danger); }
+        .notification.info { background: var(--primary); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-info {
+            margin-top: 10px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .file-size {
+            color: #64748b;
+            font-size: 0.8em;
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .zoom-btn {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #cbd5e1;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: white;
+        }
+
+        .zoom-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc2626;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-sync-alt"></i> 迭代优化系统 - 文件预览编辑器</h1>
+            <div class="subtitle">智能上传 · 精准修改 · 持续优化</div>
+        </header>
+
+        <div class="main-layout">
+            <!-- 左侧面板：文件管理 -->
+            <div class="panel sidebar-left">
+                <h2 class="panel-title"><i class="fas fa-folder-open"></i> 文件管理</h2>
+
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h3>上传文件</h3>
+                    <p>支持PDF, Word, Excel, 图片, 文本等格式</p>
+                    <small>或将文件拖拽至此区域</small>
+                    <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.txt,.md" style="display: none;">
+                </div>
+
+                <button class="btn btn-block" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-folder-open"></i> 选择文件
+                </button>
+
+                <div id="uploadProgress" class="progress-bar" style="display: none;">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+                <h3 style="margin: 25px 0 15px; color: #4a5568;">我的文件</h3>
+                <ul class="file-list" id="fileList">
+                    <li class="file-item">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>暂无文件</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 中央面板：预览 -->
+            <div class="panel preview-container">
+                <div class="preview-header">
+                    <h2 id="currentFileName">请选择一个文件进行预览</h2>
+                    <div class="btn-group">
+                        <button class="btn btn-sm" onclick="enterEditMode()">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="saveFile()">
+                            <i class="fas fa-save"></i> 保存
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="exportFile()">
+                            <i class="fas fa-download"></i> 导出
+                        </button>
+                    </div>
+                </div>
+
+                <div class="preview-actions">
+                    <div class="zoom-controls">
+                        <span><i class="fas fa-search"></i> 缩放:</span>
+                        <div class="zoom-btn" onclick="zoomOut()">-</div>
+                        <span id="zoomLevel">100%</span>
+                        <div class="zoom-btn" onclick="zoomIn()">+</div>
+                    </div>
+                </div>
+
+                <div class="preview-content" id="previewContent">
+                    <div style="text-align: center; padding: 60px 20px; color: #718096;">
+                        <i class="fas fa-file" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                        <h3>文件预览区域</h3>
+                        <p>从左侧选择一个文件进行预览，或上传新文件</p>
+                        <p>支持多种格式：PDF, Word, Excel, PPT, 图片, 文本等</p>
+                    </div>
+                </div>
+
+                <div class="editing-overlay" id="editingOverlay">
+                    <div class="edit-modal">
+                        <h3 style="margin-bottom: 20px; color: var(--primary);"><i class="fas fa-edit"></i> 编辑内容</h3>
+                        <textarea id="editContent" placeholder="在此编辑文件内容..."></textarea>
+                        <div class="btn-group" style="justify-content: flex-end;">
+                            <button class="btn btn-danger" onclick="cancelEdit()">
+                                <i class="fas fa-times"></i> 取消
+                            </button>
+                            <button class="btn btn-success" onclick="saveEdit()">
+                                <i class="fas fa-check"></i> 保存修改
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧面板：版本历史和信息 -->
+            <div class="panel sidebar-right">
+                <h2 class="panel-title"><i class="fas fa-history"></i> 版本历史</h2>
+
+                <div class="version-history" id="versionHistory">
+                    <div class="history-item">
+                        <i class="fas fa-history"></i> 暂无历史记录
+                    </div>
+                </div>
+
+                <div style="margin-top: 25px;">
+                    <h3 style="margin-bottom: 15px; color: #4a5568;">文件信息</h3>
+                    <div id="fileInfo" class="file-info">
+                        <p><strong>当前文件:</strong> 未选择</p>
+                        <p><strong>格式:</strong> -</p>
+                        <p><strong>大小:</strong> -</p>
+                        <p><strong>最后修改:</strong> -</p>
+                    </div>
+                </div>
+
+                <div style="margin-top: 25px;">
+                    <h3 style="margin-bottom: 15px; color: #4a5568;">工具</h3>
+                    <div class="btn-group" style="flex-direction: column; gap: 10px;">
+                        <button class="btn btn-warning" onclick="compareVersions()">
+                            <i class="fas fa-code-compare"></i> 版本对比
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteFileVersion()">
+                            <i class="fas fa-trash"></i> 删除版本
+                        </button>
+                        <button class="btn" onclick="restoreVersion()">
+                            <i class="fas fa-arrow-rotate-left"></i> 恢复版本
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 模拟文件存储
+        let fileStore = {};
+        let currentFile = null;
+        let currentZoom = 100;
+        let currentEditMode = false;
+        let fileHistory = {};
+
+        // 支持的文件格式
+        const supportedFormats = {
+            text: ['.txt', '.md', '.csv'],
+            image: ['.jpg', '.jpeg', '.png', '.gif', '.bmp'],
+            document: ['.pdf', '.doc', '.docx', '.odt'],
+            spreadsheet: ['.xls', '.xlsx', '.ods'],
+            presentation: ['.ppt', '.pptx', '.odp']
+        };
+
+        // 页面加载初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 文件上传处理
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+            document.getElementById('uploadArea').addEventListener('click', function() {
+                document.getElementById('fileInput').click();
+            });
+
+            // 拖拽上传功能
+            const uploadArea = document.getElementById('uploadArea');
+
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('drag-over');
+            });
+
+            uploadArea.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                handleMultipleFiles(files);
+            });
+
+            // 初始化示例文件
+            initSampleFiles();
+        });
+
+        function initSampleFiles() {
+            // 添加一些示例文件以展示功能
+            const sampleFiles = [
+                {
+                    id: 'sample1',
+                    name: '数学分析.docx',
+                    type: 'document',
+                    size: 102400,
+                    lastModified: new Date().toISOString(),
+                    content: '函数与极限\n\n函数是一种特殊的关系，将一个集合的每个元素映射到另一个集合的唯一元素。\n\n形式上，函数f从集合A到集合B是指一个规则，对于A中的每个元素x，都有B中唯一确定的元素y与之对应，记作f(x)=y。\n\n极限是数学分析中最基本的概念之一。直观地说，当自变量x无限接近某个值a时，函数f(x)无限接近某个常数L，则称L是f(x)当x趋于a时的极限。',
+                    thumbnail: 'doc'
+                },
+                {
+                    id: 'sample2',
+                    name: '线性代数.pdf',
+                    type: 'document',
+                    size: 204800,
+                    lastModified: new Date().toISOString(),
+                    content: '线性代数基础\n\n向量空间\n\n在数学中，向量空间（或线性空间）是向量的集合，可以进行加法和标量乘法运算。\n\n矩阵运算\n\n矩阵是矩形数组的数字，排列在行和列中。矩阵运算包括加法、减法和乘法。\n\n特征值和特征向量\n\n特征值是标量，特征向量是非零向量，满足Av = λv，其中A是方阵，v是特征向量，λ是对应的特征值。',
+                    thumbnail: 'pdf'
+                },
+                {
+                    id: 'sample3',
+                    name: '数据统计.xlsx',
+                    type: 'spreadsheet',
+                    size: 153600,
+                    lastModified: new Date().toISOString(),
+                    content: '学生成绩统计表:\n\n姓名\t数学\t英语\t物理\t化学\n张三\t95\t87\t92\t88\n李四\t78\t91\t85\t90\n王五\t88\t82\t94\t91\n赵六\t92\t89\t87\t93\n\n平均分:\n数学: 88.25\n英语: 87.25\n物理: 89.5\n化学: 90.5',
+                    thumbnail: 'xls'
+                }
+            ];
+
+            sampleFiles.forEach(file => {
+                fileStore[file.id] = file;
+                addToFileList(file);
+            });
+
+            // 为示例文件添加历史记录
+            fileHistory['sample1'] = [
+                {
+                    version: 1,
+                    timestamp: new Date(Date.now() - 86400000).toISOString(),
+                    action: 'created',
+                    changes: '初始创建'
+                },
+                {
+                    version: 2,
+                    timestamp: new Date().toISOString(),
+                    action: 'edited',
+                    changes: '增加了极限定义部分'
+                }
+            ];
+        }
+
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            handleMultipleFiles(files);
+        }
+
+        function handleMultipleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                uploadFile(file);
+            }
+        }
+
+        function uploadFile(file) {
+            const fileId = generateFileId();
+            const fileExt = getFileExtension(file.name).toLowerCase();
+
+            // 显示上传进度
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('progressFill');
+            progressDiv.style.display = 'block';
+
+            // 模拟上传进度
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 10;
+                progressFill.style.width = progress + '%';
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        progressDiv.style.display = 'none';
+                    }, 500);
+                }
+            }, 100);
+
+            // 读取文件内容
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+
+                const fileInfo = {
+                    id: fileId,
+                    name: file.name,
+                    type: getFileType(fileExt),
+                    size: file.size,
+                    lastModified: new Date(file.lastModified).toISOString(),
+                    content: content,
+                    thumbnail: getThumbnailClass(fileExt),
+                    extension: fileExt
+                };
+
+                // 保存文件
+                fileStore[fileId] = fileInfo;
+
+                // 添加到文件列表
+                addToFileList(fileInfo);
+
+                // 添加到历史记录
+                if (!fileHistory[fileId]) {
+                    fileHistory[fileId] = [];
+                }
+                fileHistory[fileId].push({
+                    version: 1,
+                    timestamp: new Date().toISOString(),
+                    action: 'uploaded',
+                    changes: `上传了文件: ${file.name}`
+                });
+
+                showNotification(`文件 ${file.name} 上传成功！`, 'success');
+
+                // 选中新上传的文件
+                loadFile(fileId);
+            };
+
+            reader.onerror = function() {
+                showNotification(`文件 ${file.name} 上传失败！`, 'error');
+            };
+
+            // 根据文件类型读取内容
+            if (supportedFormats.text.includes(fileExt)) {
+                reader.readAsText(file);
+            } else if (supportedFormats.image.includes(fileExt)) {
+                reader.readAsDataURL(file);
+            } else {
+                // 对于其他类型，只保存元数据
+                const fileInfo = {
+                    id: fileId,
+                    name: file.name,
+                    type: getFileType(fileExt),
+                    size: file.size,
+                    lastModified: new Date(file.lastModified).toISOString(),
+                    content: `[${fileExt.toUpperCase()} 文件，内容预览待实现]\n\n文件路径: ${file.name}\n文件大小: ${formatFileSize(file.size)}\n上传时间: ${new Date().toLocaleString()}`,
+                    thumbnail: getThumbnailClass(fileExt),
+                    extension: fileExt
+                };
+
+                fileStore[fileId] = fileInfo;
+                addToFileList(fileInfo);
+
+                if (!fileHistory[fileId]) {
+                    fileHistory[fileId] = [];
+                }
+                fileHistory[fileId].push({
+                    version: 1,
+                    timestamp: new Date().toISOString(),
+                    action: 'uploaded',
+                    changes: `上传了文件: ${file.name}`
+                });
+
+                setTimeout(() => {
+                    progressDiv.style.display = 'none';
+                    showNotification(`文件 ${file.name} 上传成功！`, 'success');
+
+                    // 选中新上传的文件
+                    loadFile(fileId);
+                }, 1000);
+            }
+        }
+
+        function getFileExtension(filename) {
+            return '.' + filename.split('.').pop().toLowerCase();
+        }
+
+        function getFileType(ext) {
+            if (supportedFormats.text.includes(ext)) return 'text';
+            if (supportedFormats.image.includes(ext)) return 'image';
+            if (supportedFormats.document.includes(ext)) return 'document';
+            if (supportedFormats.spreadsheet.includes(ext)) return 'spreadsheet';
+            if (supportedFormats.presentation.includes(ext)) return 'presentation';
+            return 'other';
+        }
+
+        function getThumbnailClass(ext) {
+            const extLower = ext.toLowerCase();
+            if (extLower === '.pdf') return 'pdf';
+            if (['.doc', '.docx'].includes(extLower)) return 'doc';
+            if (['.xls', '.xlsx'].includes(extLower)) return 'xls';
+            if (['.ppt', '.pptx'].includes(extLower)) return 'ppt';
+            if (['.jpg', '.jpeg', '.png', '.gif'].includes(extLower)) return 'image';
+            if (['.txt', '.md'].includes(extLower)) return 'txt';
+            return 'file';
+        }
+
+        function generateFileId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function addToFileList(file) {
+            const fileList = document.getElementById('fileList');
+
+            // 清除"暂无文件"提示
+            if (fileList.firstChild && fileList.firstChild.querySelector('i.fa-exclamation-circle')) {
+                fileList.innerHTML = '';
+            }
+
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            fileItem.dataset.fileId = file.id;
+            fileItem.onclick = () => loadFile(file.id);
+
+            let iconClass = 'fa-file';
+            if (file.thumbnail === 'pdf') iconClass = 'fa-file-pdf';
+            else if (['doc', 'docx'].includes(file.thumbnail)) iconClass = 'fa-file-word';
+            else if (['xls', 'xlsx'].includes(file.thumbnail)) iconClass = 'fa-file-excel';
+            else if (['ppt', 'pptx'].includes(file.thumbnail)) iconClass = 'fa-file-powerpoint';
+            else if (file.thumbnail === 'image') iconClass = 'fa-file-image';
+            else if (file.thumbnail === 'txt') iconClass = 'fa-file-lines';
+
+            fileItem.innerHTML = `
+                <i class="fas ${iconClass}"></i>
+                <div style="flex: 1;">
+                    <div>${file.name}</div>
+                    <div class="file-size">${formatFileSize(file.size)}</div>
+                </div>
+            `;
+
+            fileList.appendChild(fileItem);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function loadFile(fileId) {
+            currentFile = fileStore[fileId];
+
+            // 高亮选中的文件
+            document.querySelectorAll('.file-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            document.querySelector(`.file-item[data-file-id="${fileId}"]`).classList.add('selected');
+
+            // 更新预览
+            updatePreview();
+
+            // 更新文件信息
+            updateFileInfo();
+
+            // 更新版本历史
+            updateVersionHistory();
+        }
+
+        function updatePreview() {
+            if (!currentFile) return;
+
+            const previewContent = document.getElementById('previewContent');
+            const fileName = document.getElementById('currentFileName');
+
+            fileName.textContent = currentFile.name;
+
+            // 根据文件类型显示内容
+            let contentHtml = '';
+
+            if (supportedFormats.text.includes(currentFile.extension)) {
+                contentHtml = `<div class="text-content" id="textContent">${escapeHtml(currentFile.content)}</div>`;
+            } else if (supportedFormats.image.includes(currentFile.extension)) {
+                contentHtml = `<img src="${currentFile.content}" class="image-content" alt="预览图片">`;
+            } else if (supportedFormats.document.includes(currentFile.extension)) {
+                contentHtml = `
+                    <div class="document-content">
+                        <div style="text-align: center; padding: 40px 20px;">
+                            <i class="fas fa-file-pdf" style="font-size: 4rem; color: #ef4444; margin-bottom: 20px;"></i>
+                            <h3>PDF 预览</h3>
+                            <p>文件: ${currentFile.name}</p>
+                            <p>大小: ${formatFileSize(currentFile.size)}</p>
+                            <div style="margin-top: 20px;">
+                                <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 15px 0; white-space: pre-line;">
+                                    ${escapeHtml(currentFile.content)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                contentHtml = `
+                    <div class="document-content">
+                        <div style="text-align: center; padding: 40px 20px;">
+                            <i class="fas fa-file" style="font-size: 4rem; color: #6b7280; margin-bottom: 20px;"></i>
+                            <h3>${getFileTypeName(currentFile.type)} 预览</h3>
+                            <p>文件: ${currentFile.name}</p>
+                            <p>大小: ${formatFileSize(currentFile.size)}</p>
+                            <p>格式: ${currentFile.extension.toUpperCase()}</p>
+                            <div style="margin-top: 20px;">
+                                <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 15px 0; white-space: pre-line;">
+                                    ${escapeHtml(currentFile.content)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            previewContent.innerHTML = contentHtml;
+        }
+
+        function getFileTypeName(fileType) {
+            const typeNames = {
+                'text': '文本文件',
+                'image': '图像文件',
+                'document': '文档文件',
+                'spreadsheet': '电子表格',
+                'presentation': '演示文稿',
+                'other': '其他文件'
+            };
+            return typeNames[fileType] || '未知类型';
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;")
+                .replace(/\n/g, '<br>');
+        }
+
+        function updateFileInfo() {
+            if (!currentFile) return;
+
+            const fileInfo = document.getElementById('fileInfo');
+            fileInfo.innerHTML = `
+                <p><strong>当前文件:</strong> ${currentFile.name}</p>
+                <p><strong>格式:</strong> ${currentFile.extension.toUpperCase()}</p>
+                <p><strong>大小:</strong> ${formatFileSize(currentFile.size)}</p>
+                <p><strong>类型:</strong> ${getFileTypeName(currentFile.type)}</p>
+                <p><strong>最后修改:</strong> ${new Date(currentFile.lastModified).toLocaleString()}</p>
+            `;
+        }
+
+        function updateVersionHistory() {
+            if (!currentFile) return;
+
+            const versionHistory = document.getElementById('versionHistory');
+            const history = fileHistory[currentFile.id] || [];
+
+            if (history.length > 0) {
+                const historyHtml = history.reverse().map(version => `
+                    <div class="history-item">
+                        <i class="fas fa-${version.action === 'created' ? 'plus-circle' : version.action === 'edited' ? 'edit' : 'upload'}"></i>
+                        <strong>v${version.version}</strong> - ${version.changes}
+                        <small style="float: right; color: #718096;">${new Date(version.timestamp).toLocaleDateString()}</small>
+                        <div style="font-size: 0.8em; color: #94a3b8; margin-top: 3px;">
+                            ${new Date(version.timestamp).toLocaleTimeString()}
+                        </div>
+                    </div>
+                `).join('');
+                versionHistory.innerHTML = historyHtml;
+            } else {
+                versionHistory.innerHTML = '<div class="history-item"><i class="fas fa-history"></i> 暂无历史记录</div>';
+            }
+        }
+
+        function enterEditMode() {
+            if (!currentFile) {
+                showNotification('请先选择一个文件！', 'error');
+                return;
+            }
+
+            // 检查文件类型是否支持编辑
+            if (!supportedFormats.text.includes(currentFile.extension)) {
+                showNotification('此文件类型不支持文本编辑！', 'error');
+                return;
+            }
+
+            currentEditMode = true;
+            document.getElementById('editingOverlay').classList.add('active');
+            document.getElementById('editContent').value = currentFile.content;
+        }
+
+        function cancelEdit() {
+            currentEditMode = false;
+            document.getElementById('editingOverlay').classList.remove('active');
+        }
+
+        function saveEdit() {
+            if (!currentFile) return;
+
+            const newContent = document.getElementById('editContent').value;
+
+            // 更新文件内容
+            currentFile.content = newContent;
+            fileStore[currentFile.id] = currentFile;
+
+            // 添加到历史记录
+            const lastVersion = fileHistory[currentFile.id]?.length || 0;
+            fileHistory[currentFile.id] = fileHistory[currentFile.id] || [];
+            fileHistory[currentFile.id].push({
+                version: lastVersion + 1,
+                timestamp: new Date().toISOString(),
+                action: 'edited',
+                changes: `编辑了内容 (第${lastVersion + 1}版)`
+            });
+
+            // 更新预览
+            updatePreview();
+            updateVersionHistory();
+
+            // 退出编辑模式
+            currentEditMode = false;
+            document.getElementById('editingOverlay').classList.remove('active');
+
+            showNotification('修改已保存！', 'success');
+        }
+
+        function saveFile() {
+            if (!currentFile) {
+                showNotification('没有可保存的文件！', 'error');
+                return;
+            }
+
+            // 模拟保存操作
+            showNotification(`文件 ${currentFile.name} 已保存！`, 'success');
+
+            // 添加保存记录到历史
+            if (!fileHistory[currentFile.id]) fileHistory[currentFile.id] = [];
+            const lastVersion = fileHistory[currentFile.id].length || 0;
+            fileHistory[currentFile.id].push({
+                version: lastVersion + 1,
+                timestamp: new Date().toISOString(),
+                action: 'saved',
+                changes: `手动保存 (第${lastVersion + 1}版)`
+            });
+
+            updateVersionHistory();
+        }
+
+        function exportFile() {
+            if (!currentFile) {
+                showNotification('没有可导出的文件！', 'error');
+                return;
+            }
+
+            // 模拟导出操作
+            showNotification(`正在导出文件 ${currentFile.name}...`, 'info');
+
+            // 在实际应用中，这里会触发文件下载
+            setTimeout(() => {
+                showNotification(`${currentFile.name} 已导出！`, 'success');
+            }, 1500);
+        }
+
+        function zoomIn() {
+            if (currentZoom < 200) {
+                currentZoom += 25;
+                updateZoom();
+            }
+        }
+
+        function zoomOut() {
+            if (currentZoom > 25) {
+                currentZoom -= 25;
+                updateZoom();
+            }
+        }
+
+        function updateZoom() {
+            document.getElementById('zoomLevel').textContent = currentZoom + '%';
+            // 应用缩放到预览内容
+            const previewContent = document.getElementById('previewContent');
+            previewContent.style.transform = `scale(${currentZoom / 100})`;
+            previewContent.style.transformOrigin = 'top left';
+        }
+
+        function compareVersions() {
+            showNotification('版本对比功能正在开发中...', 'info');
+        }
+
+        function deleteFileVersion() {
+            showNotification('版本删除功能正在开发中...', 'info');
+        }
+
+        function restoreVersion() {
+            showNotification('版本恢复功能正在开发中...', 'info');
+        }
+
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification show ' + type;
+
+            setTimeout(() => {
+                notification.className = 'notification';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
